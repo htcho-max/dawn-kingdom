@@ -28,25 +28,28 @@ function aiThink(o){
   const count=t=>myB.filter(b=>b.type===t).length;
   const pop=mine.length,cap=capOf(o),age=P.age;
   const agingUp=tc.queue.some(q=>TD[q]&&TD[q].ageUp);
-  let saving=!agingUp&&((age===0&&vills.length>=DF.feudalAt-1&&techState(o,'feudal')==='ok')||(age===1&&DF.maxAge>=2&&vills.length>=DF.castleAt-1&&techState(o,'castle')==='ok'));
+  let saving=!agingUp&&((age===2&&TD.modern&&!(P.civ==='egypt'&&BD.wonder&&!myB.some(b=>b.type==='wonder'))&&DF.maxAge>=2&&vills.length>=DF.vills-5&&G.t>780&&techState(o,'modern')==='ok')||(age===0&&vills.length>=DF.feudalAt-1&&techState(o,'feudal')==='ok')||(age===1&&DF.maxAge>=2&&vills.length>=DF.castleAt-1&&techState(o,'castle')==='ok'));
 
   // villagers
   if(!agingUp&&tc.queue.length<2&&vills.length+tc.queue.filter(q=>q==='villager').length<DF.vills&&P.food>=50)queueItem(tc,'villager');
   // age ups
   if(age===0&&vills.length>=DF.feudalAt&&techState(o,'feudal')==='ok'&&afford(o,TD.feudal.cost))queueItem(tc,'feudal');
   if(age===1&&DF.maxAge>=2&&vills.length>=DF.castleAt&&techState(o,'castle')==='ok'&&afford(o,TD.castle.cost))queueItem(tc,'castle');
+  if(age===2&&TD.modern&&!(P.civ==='egypt'&&BD.wonder&&!count('wonder'))&&DF.maxAge>=2&&vills.length>=DF.vills-4&&G.t>840&&techState(o,'modern')==='ok'&&afford(o,techCost(o,'modern')))queueItem(tc,'modern');
   const heroSave=aiHeroCall(o,tc,saving||agingUp);
+  const wonderSave=!!BD.wonder&&age>=2&&!count('wonder')&&(P.civ==='egypt'||(G.aiDiff[o]==='hard'&&G.t>1500))&&G.t>1000&&vills.length>=DF.vills-4;
   // unattended foundations
   for(const b of myB)if(b.built<1&&b.unr&&G.t-b.unr<3){const c=BD[b.type].cost;for(const k in c)P[k]+=c[k];b.dead=true;occupy(b,false)}
   for(const b of myB)if(!b.dead&&b.built<1&&!vills.some(v=>v.tgt===b)){const v=vills.find(v=>v.state!=='build');if(v)cmdBuild(v,b)}
   // one construction decision per tick
   const houseBuilding=myB.some(b=>b.type==='house'&&b.built<1);
   const prod=count('barracks')+count('stable')+count('siege');
-  if(cap<POPMAX&&cap-pop<=2+prod*2&&!houseBuilding&&P.wood>=30)aiBuild('house',tcx+(Math.random()*8-4),tcy+(Math.random()*8-4),null,vills);
+  if(cap<popMax(o)&&cap-pop<=2+prod*2&&!houseBuilding&&P.wood>=30)aiBuild('house',tcx+(Math.random()*8-4),tcy+(Math.random()*8-4),null,vills);
   else if(vills.length>=5&&!count('lumber')&&P.wood>=100){const t=nearestRes('wood',tcc.x,tcc.y,30*T);if(t)aiBuild('lumber',t.tx+(tcx>t.tx?2:-1),t.ty+(tcy>t.ty?2:-1),null,vills)}
   else if(vills.length>=7&&!count('mill')&&P.wood>=100){const t=nearestRes('food',tcc.x,tcc.y,16*T,'berry');if(t)aiBuild('mill',t.tx+(tcx>t.tx?1.5:-1),t.ty+(tcy>t.ty?1.5:-1),null,vills)}
   else if(vills.length>=8&&!count('mine')&&P.wood>=100){const t=nearestRes('gold',tcc.x,tcc.y,20*T);if(t)aiBuild('mine',t.tx+(tcx>t.tx?2.5:-1.5),t.ty+(tcy>t.ty?2.5:-1.5),null,vills)}
   else if(vills.length>=DF.barAt&&count('barracks')<1&&P.wood>=150)aiBuild('barracks',tcx-6,tcy-6,null,vills);
+  else if(BD.wonder&&age>=2&&!count('wonder')&&vills.length>=DF.vills-4&&wonderSave&&afford(o,BD.wonder.cost))aiBuild('wonder',tcx-fx*9,tcy-fy*9,null,vills);
   else if(age>=1&&P.civ==='mongol'&&!count('stable')&&P.wood>=175)aiBuild('stable',tcx-7,tcy+2,null,vills);
   else if(age>=1&&!count('blacksmith')&&P.wood>=150)aiBuild('blacksmith',tcx+5,tcy-4,null,vills);
   else if(age>=1&&DF.stable&&!count('stable')&&P.wood>=175)aiBuild('stable',tcx-7,tcy+2,null,vills);
@@ -59,10 +62,10 @@ function aiThink(o){
   else if(vills.length>=DF.vills-2&&count('barracks')<DF.maxBar&&P.wood>=200&&!saving)aiBuild('barracks',tcx-3,tcy-8,null,vills);
   // research: one item per tick, only from surplus
   const castleSave=age>=2&&DF.stable&&!count('castle')&&count('siege')>0&&army.length>=4;
-  if(!saving&&!castleSave)for(const id of AI_TECH){
+  if(!saving&&!castleSave&&!wonderSave)for(const id of AI_TECH){
     if(techState(o,id)!=='ok')continue;
     const D=TD[id],b=myB.find(x=>x.type===D.at&&x.built>=1&&x.queue.length===0);if(!b)continue;
-    const c=D.cost;if(P.food>=(c.food||0)+120&&P.wood>=(c.wood||0)+60&&P.gold>=(c.gold||0)+40){queueItem(b,id);break}
+    const c=techCost(o,id);if(P.food>=(c.food||0)+120&&P.wood>=(c.wood||0)+60&&P.gold>=(c.gold||0)+40){queueItem(b,id);break}
   }
   // army
   const wantVills=vills.length<DF.vills;
@@ -71,7 +74,7 @@ function aiThink(o){
     if(!BD[b.type].train||b.type==='tc'||b.type==='market'||b.built<1||b.queue.length>=2)continue;
     const t=aiPickUnit(b);if(!t)continue;const c=UD[t].cost;
     const minDef=army.length<4,wantCastle=age>=2&&DF.stable&&!count('castle')&&count('siege')>0&&b.type!=='castle';
-    const reserve=heroSave&&!minDef?200:saving&&!minDef?(age===0?400:700):wantVills?50:0,greserve=heroSave&&!minDef?200:saving&&!minDef&&age===1?250:wantCastle&&!minDef?400:0,wreserve=wantCastle&&!minDef?400:0;
+    const reserve=wonderSave&&!minDef?800:heroSave&&!minDef?200:saving&&!minDef?(age===0?400:700):wantVills?50:0,greserve=wonderSave&&!minDef?600:heroSave&&!minDef?200:saving&&!minDef&&age===1?250:wantCastle&&!minDef?400:0,wreserve=wonderSave&&!minDef?800:wantCastle&&!minDef?400:0;
     if(afford(o,c)&&P.food-(c.food||0)>=reserve&&P.gold-(c.gold||0)>=greserve&&P.wood-(c.wood||0)>=wreserve)queueItem(b,t);
   }
   // idle villagers
@@ -189,6 +192,7 @@ function aiRaid(o,ai,DF,army,vis,tcc,busy){
 const aiPow=u=>UD[u.type].noAtk?0:UD[u.type].onlyBld?u.hp*0.2:u.hp*Math.max(1,atkOf(u))/UD[u.type].rate;
 function aiLaunch(o,ai,DF,home,tcc,join){
   const known=aiKnown(o,ai);let tgt=join||null;
+  if(!tgt){const wd=known.find(b=>b.type==='wonder');if(wd)tgt=wd}
   if(!tgt){const tcs=known.filter(b=>b.type==='tc').map(b=>[rectDist(tcc.x,tcc.y,b),b]).sort((a,b)=>a[0]-b[0]);
     if(tcs.length)tgt=tcs[Math.random()<0.7||tcs.length<2?0:1][1];
     else if(known.length)tgt=known.map(b=>[rectDist(tcc.x,tcc.y,b),b]).sort((a,b)=>a[0]-b[0])[0][1]}

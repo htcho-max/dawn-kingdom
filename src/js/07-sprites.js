@@ -102,7 +102,7 @@ function windowSE(g,P,u,v,z,w,h){poly(g,[P(u,v,z),P(u,v+w,z),P(u,v+w,z+h),P(u,v,
 function door(g,P,u,v,w,h){poly(g,[P(u,v,0),P(u+w,v,0),P(u+w,v,h),P(u,v,h)],'#4a2f1c','#2a1a0e',0.8);line(g,P(u+w/2,v,0),P(u+w/2,v,h),'#2a1a0e',0.6)}
 
 const SPR={};
-const BH={tc:84,house:44,barracks:44,lumber:32,mill:56,mine:34,farm:0,blacksmith:46,stable:40,siege:48,tower:82,wall:26,gate:36,market:42,castle:96};
+const BH={wonder:120,tc:84,house:44,barracks:44,lumber:32,mill:56,mine:34,farm:0,blacksmith:46,stable:40,siege:48,tower:82,wall:26,gate:36,market:42,castle:96};
 function bldSprite(type,owner,variant){
   const key=type+owner+(variant||'');if(SPR[key])return SPR[key];
   const O=OWN[owner],R=rng(type.length*97+owner);

@@ -17,7 +17,10 @@
 - `00b-rules.js`: `RULESETS.classic`은 불러올 때의 원래 표(UD·BD·TD·CIV·AGE_N·BUILD_PAGES)를 그대로 떠 둔 것. `applyRules(key)`가 이 공용 표들의 내용을 통째로 바꿔 끼움(다른 코드는 표를 그대로 읽음). `newGame(opt.rules)`·`deserialize(S.rules)`·`showStart()`(클래식으로 되돌림)에서 부름.
 - `00c-civ.js`: 문명의 시대 표. `LINES`(병종 계열: 시대별 단계)가 있으면 `trainOf`가 시대에 맞는 단계를 보여 주고, 시대가 오르면 `upgradeLines`가 기존 유닛·대기열을 새 단계로 바꿈. `lineBase(t)`로 계열 이름을 얻음(AI 가중치).
 - 영웅(`04b-heroes.js`): `UD[t].hero` + `aura`(cls·atk/rng/arm/spd) + `skill`(salsu·crane·gale·flank). `heroTick`이 0.5초마다 `u.buf`(오라)와 화상 피해를 계산, 기술은 `u.eff`(slowT·burnT·rapidT·rushT·hideT). `atkOf/rangeOf/armOf/speedOf/rateOf`가 buf·eff를 반영. 숨은 유닛(hideT)은 acquire·탑·AI 인식·내 화면에서 빠짐. 쓰러지면 `P.heroT[t]`에 90초.
-- 그림: `08-render.js`의 `VARIANT`(새 병종을 기존 그림의 변형으로), `drawCannon`·`drawHwacha`, 영웅은 금색 고리 + 깃발.
+- 그림: `08-render.js`의 `VARIANT`(새 병종을 기존 그림의 변형으로, `bc`=몸 색), `drawCannon`·`drawHwacha`·`drawChariot`·`drawGer`, 영웅은 금색 고리 + 깃발(`VARIANT_HERO`).
+- 근대(`TD.modern`, 00d-civ2.js): LINES 4단계. AI는 `TD.modern`이 있을 때만 화약 → 근대로 감(클래식에는 없음).
+- 불가사의(`BD.wonder`, 5×5): 그림은 `art/wonders/<CIV.wonder>.webp`를 발판에 맞춰 그림(투명 가장자리는 미리 잘라 둠). `wonderTick`이 `G.wfx[civ]`(효과 켜진 부족)와 승리 타이머(`b.wT`, 300초, `G.opt.wonderWin`)를 관리하고 `#wbar`에 남은 시간 표시.
+- 몽골 게르: `foldGer(tc)` → `gercart` 유닛, `unfoldGer(cart)` → 체력 비율 유지한 마을회관. 게르 수레가 있으면 멸망 판정에서 마을회관이 있는 것으로 봄.
 
 ## 문명
 - `CIV`(00-data.js): 보너스 설명, 고유 유닛(`uu`)과 훈련 건물(`uuAt`). `trainOf(b)`가 건물별 훈련 목록에 고유 유닛을 붙임.

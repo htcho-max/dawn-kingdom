@@ -134,7 +134,7 @@ function tryPlace(p){
   sel.filter(e=>e.kind==='unit'&&e.owner===0&&e.type==='villager').forEach(u=>cmdBuild(u,b));
   placing=null;cvs.style.cursor='default';
 }
-function startPlace(t){if(placing===t){cancelModes();toast('건설을 취소했습니다');return}if(BD[t].age>G.players[0].age){toast(AGE_N[BD[t].age]+'가 필요합니다',true);return}if(!afford(0,BD[t].cost)){toast(lack(0,BD[t].cost),true);return}cancelModes();placing=t;cvs.style.cursor='crosshair';if(touchUI){setConfirm(t==='wall'?'성벽 시작 지점을 탭하세요':BD[t].name+' · 지을 곳을 탭하세요',false);return}toast(t==='wall'?'성벽 시작점을 누른 채 끝점까지 끌거나, 두 지점을 차례로 클릭하세요':BD[t].name+' 위치를 고르세요 (우클릭·Esc로 취소)')}
+function startPlace(t){if(t==='wonder'&&G.blds.some(b=>b.owner===0&&b.type==='wonder'&&!b.dead)){toast('불가사의는 하나만 지을 수 있습니다',true);return}if(placing===t){cancelModes();toast('건설을 취소했습니다');return}if(BD[t].age>G.players[0].age){toast(AGE_N[BD[t].age]+'가 필요합니다',true);return}if(!afford(0,BD[t].cost)){toast(lack(0,BD[t].cost),true);return}cancelModes();placing=t;cvs.style.cursor='crosshair';if(touchUI){setConfirm(t==='wall'?'성벽 시작 지점을 탭하세요':BD[t].name+' · 지을 곳을 탭하세요',false);return}toast(t==='wall'?'성벽 시작점을 누른 채 끝점까지 끌거나, 두 지점을 차례로 클릭하세요':BD[t].name+' 위치를 고르세요 (우클릭·Esc로 취소)')}
 
 const touches=new Map();let pinch=null,boxNext=false,touchGhost=false,touchUI=false,autoTouch=false;
 let edgeScroll=false;try{edgeScroll=localStorage.getItem('dawn.edge')==='1'}catch(e){}

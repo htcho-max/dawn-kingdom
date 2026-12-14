@@ -15,15 +15,17 @@ function afford(o,c){const P=G.players[o];return Object.keys(c).every(k=>P[k]>=c
 function pay(o,c){const P=G.players[o];for(const k in c)P[k]-=c[k]}
 function lack(o,c){const P=G.players[o];for(const k in c)if(P[k]<c[k])return RNS[k]+' 부족합니다';return''}
 function popOf(o){let n=0;for(const u of G.units)if(u.owner===o&&!u.dead)n++;return n}
-function capOf(o){let c=0;for(const b of G.blds)if(b.owner===o&&!b.dead&&b.built>=1&&BD[b.type].pop)c+=BD[b.type].pop;return Math.min(POPMAX,c)}
+const popMax=o=>POPMAX+(civIs(o,'china')?25:0)+(civIs(o,'egypt')&&G.blds.some(b=>b.owner===o&&b.type==='wonder'&&!b.dead&&b.built>=1)?25:0);
+const techCost=(o,id)=>{const c=TD[id].cost;if(!civIs(o,'china'))return c;const r={};for(const k in c)r[k]=Math.round(c[k]*0.85);return r};
+function capOf(o){let c=0;for(const b of G.blds)if(b.owner===o&&!b.dead&&b.built>=1&&BD[b.type].pop)c+=BD[b.type].pop;return Math.min(popMax(o),c)}
 
 // ---------- stats with upgrades ----------
 const PM=()=>({matk:0,patk:0,prng:0,arm:{vil:[0,0],inf:[0,0],arch:[0,0],cav:[0,0],siege:[0,0],trade:[0,0]},vilHp:0,vilSpd:1,carry:0,gw:1,gg:1,farm:0});
 const mkPlayer=()=>({food:200,wood:200,gold:100,age:0,tech:new Set(),m:PM(),price:{food:100,wood:100}});
-function atkOf(u){const D=UD[u.type],m=G.players[u.owner].m;if(D.cls==='vil'||D.cls==='siege')return D.atk+(u.buf&&u.buf.atk||0);const a=D.atk+(D.at==='p'?m.patk:m.matk)+(u.buf&&u.buf.atk||0);return u.eff&&u.eff.rushT>G.t?a*1.3:a}
+function atkOf(u){const D=UD[u.type],m=G.players[u.owner].m;if(D.cls==='vil'||D.cls==='siege')return D.atk+(u.buf&&u.buf.atk||0);const a=D.atk+(D.at==='p'?m.patk:m.matk)+(u.buf&&u.buf.atk||0)+(G.wfx&&G.wfx.greece&&G.wfx.greece.has(u.owner)?1:0);return u.eff&&u.eff.rushT>G.t?a*1.3:a}
 function rangeOf(u){const D=UD[u.type];return D.at==='p'?D.range+G.players[u.owner].m.prng+(u.buf&&u.buf.rng||0):D.range}
-function rateOf(u){const D=UD[u.type];return u.eff&&u.eff.rapidT>G.t?D.rate*0.5:D.rate}
-function armOf(u){const D=UD[u.type],a=G.players[u.owner].m.arm[D.cls]||[0,0],b=u.buf&&u.buf.arm||0;return[D.arm[0]+a[0]+b,D.arm[1]+a[1]+b]}
+function rateOf(u){const D=UD[u.type];let r=u.eff&&u.eff.rapidT>G.t?D.rate*0.5:D.rate;if(D.cls==='inf'&&civIs(u.owner,'japan'))r*=0.83;return r}
+function armOf(u){const D=UD[u.type],a=G.players[u.owner].m.arm[D.cls]||[0,0],b=(u.buf&&u.buf.arm||0)+(civIs(u.owner,'greece')&&(u.type==='hoplite'||lineBase(u.type)==='spearman')?2:0);return[D.arm[0]+a[0]+b,D.arm[1]+a[1]+b]}
 function speedOf(u){const D=UD[u.type];let s=D.speed;if(D.cls==='vil')s*=G.players[u.owner].m.vilSpd;
   if(D.cls==='cav'&&civIs(u.owner,'mongol'))s*=1.15;
   if(u.buf&&u.buf.spd)s*=1+u.buf.spd;

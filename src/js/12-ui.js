@@ -21,11 +21,12 @@ function commandsFor(){
     {const tr=trainOf(b).filter(t=>UD[t].age<=P.age&&!UD[t].hero);
       if(tr.length)cmds.push({label:b.repeat?'반복: '+UD[b.repeat].name:'반복 생산',cost:{},on:!!b.repeat,tip:'대기열이 비면 같은 유닛을 자원이 허락하는 한 계속 만듭니다. 누를 때마다 다음 유닛으로 바뀌고, 마지막에 꺼집니다.',run:()=>{const i=b.repeat?tr.indexOf(b.repeat):-1;b.repeat=i+1<tr.length?tr[i+1]:null;renderPanel(true)},ok:()=>true})}
     for(const id in TD){const D=TD[id];if(D.at!==b.type)continue;const st=techState(0,id);if(st==='done'||st==='hidden')continue;
-      cmds.push({label:D.name,cost:D.cost,tech:true,lock:st==='locked'?AGE_N[D.age]:st==='req'?'조건 부족':st==='queued'?'연구 중':null,
-        tip:D.desc+(D.reqTxt?' 조건: '+D.reqTxt+'.':''),run:()=>queueItem(b,id),ok:()=>techState(0,id)==='ok'&&afford(0,D.cost)&&b.queue.length<5})}
+      cmds.push({label:D.name,cost:techCost(0,id),tech:true,lock:st==='locked'?AGE_N[D.age]:st==='req'?'조건 부족':st==='queued'?'연구 중':null,
+        tip:D.desc+(D.reqTxt?' 조건: '+D.reqTxt+'.':''),run:()=>queueItem(b,id),ok:()=>techState(0,id)==='ok'&&afford(0,techCost(0,id))&&b.queue.length<5})}
     if(b.type==='market')for(const r of ['food','wood']){const pr=P.price[r],sp=Math.round(pr*0.7);
       cmds.push({label:RN[r]+' 사기',cost:{gold:pr},get:{[r]:100},tip:`금 ${pr}으로 ${RN[r]} 100을 삽니다. 살 때마다 값이 오릅니다.`,run:()=>trade(0,r,true),ok:()=>P.gold>=P.price[r]});
       cmds.push({label:RN[r]+' 팔기',cost:{[r]:100},get:{gold:sp},tip:`${RN[r]} 100을 팔아 금 ${sp}을 받습니다. 팔 때마다 값이 내려갑니다.`,run:()=>trade(0,r,false),ok:()=>P[r]>=100})}
+    if(b.type==='tc'&&b.owner===0&&civIs(0,'mongol'))cmds.push({label:'게르 접기',cost:{},tip:'마을회관을 수레에 실어 다른 곳으로 옮깁니다. 접은 동안에는 일꾼을 만들거나 자원을 받을 수 없습니다.',run:()=>foldGer(b),ok:()=>!b.queue.length&&!b.garrison.length});
     if(BD[b.type].gar){
       if(b.type==='tc')cmds.push({label:'종 울리기',cost:{},key:'B',tip:'근처 일꾼이 가까운 마을회관·감시탑으로 대피합니다. 안에 들어간 수만큼 화살이 늘어납니다.',run:()=>ringBell(0),ok:()=>true});
       cmds.push({label:'내보내기',cost:{},tip:b.type==='tc'?'모든 마을회관·감시탑에서 내보냅니다. 대피한 일꾼은 하던 일로 돌아갑니다.':'주둔한 유닛을 내보냅니다.',run:()=>{if(b.type==='tc')allClear(0);else ungarrison(b)},ok:()=>b.type==='tc'?G.blds.some(x=>x.owner===0&&x.garrison&&x.garrison.length):b.garrison.length>0});
@@ -35,6 +36,7 @@ function commandsFor(){
   const cmds=[];
   {const h=own.find(u=>u.kind==='unit'&&UD[u.type].hero);if(h){const S=UD[h.type].skill;
     cmds.push({label:'기술: '+S.name,img:UD[h.type].img,cost:{},key:'F',tip:S.txt+` (다시 쓰기까지 ${S.cd}초)`,run:()=>useSkill(h),ok:()=>skillReady(h)})}}
+  {const gc=own.find(u=>u.type==='gercart');if(gc)cmds.push({label:'게르 펼치기',cost:{},tip:'이 자리에 마을회관을 다시 세웁니다.',run:()=>unfoldGer(gc),ok:()=>true})}
   if(own.some(u=>u.type==='villager')){
     for(const t of BUILD_PAGES[buildPage]){const lock=BD[t].age>P.age;cmds.push({label:BD[t].name,cost:BD[t].cost,lock:lock?AGE_N[BD[t].age]:null,tip:BD[t].desc,run:()=>startPlace(t),ok:()=>!lock&&afford(0,BD[t].cost)})}
     const nav=(label,pg,tip)=>cmds.push({label,cost:{},nav:true,tip,run:()=>{buildPage=pg;renderPanel(true)},ok:()=>true});

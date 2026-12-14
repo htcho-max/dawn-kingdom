@@ -81,7 +81,8 @@ function trainOf(b){
 function applyCivStart(o){const P=G.players[o],m=P.m;
   if(P.civ==='bow'||P.civ==='korea'){m.prng+=1;if(P.civ==='bow')m.gw*=1.15}
   else if(P.civ==='trade')m.gg*=1.2;
-  else if(P.civ==='farm')m.farm+=100;}
+  else if(P.civ==='farm')m.farm+=100;
+  else if(P.civ==='egypt')m.farm+=125;}
 const BUILD_PAGES=[['house','farm','lumber','mill','mine','market','tc'],['barracks','blacksmith','stable','siege'],['tower','wall','gate','castle']];
 const AGE_N=['암흑 시대','봉건 시대','성주 시대'];
 const CLS_N={vil:'일꾼',inf:'보병',arch:'궁수',cav:'기병',siege:'공성',trade:'교역'};

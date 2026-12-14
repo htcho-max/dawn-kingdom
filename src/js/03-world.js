@@ -12,7 +12,7 @@ function occupy(o,on){
 }
 function placeBld(type,owner,tx,ty,complete){
   const D=BD[type];
-  const mh=Math.round(D.hp*(civIs(owner,'stone')&&type!=='farm'?1.25:1)*(civIs(owner,'korea')&&['wall','gate','tower','castle'].includes(type)?1.3:1));
+  const mh=Math.round(D.hp*(civIs(owner,'stone')&&type!=='farm'?1.25:1)*(civIs(owner,'korea')&&['wall','gate','tower','castle'].includes(type)?1.3:1)*(G.wfx&&G.wfx.china&&G.wfx.china.has(owner)&&(type==='wall'||type==='gate')?1.5:1));
   const b={kind:'bld',id:G.nid++,type,owner,tx,ty,w:D.w,h:D.h,maxHp:mh,hp:complete?mh:Math.max(1,mh*0.1),built:complete?1:0,queue:[],qt:0,rally:null,cd:0,food:type==='farm'?D.food+G.players[owner].m.farm:0,garrison:[]};
   occupy(b,true);G.blds.push(b);return b;
 }

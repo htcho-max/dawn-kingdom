@@ -38,27 +38,28 @@ const BETA=(()=>{try{if(/[?&]beta\b/.test(location.search))localStorage.setItem(
 function civTabHTML(){
   const R=RULESETS.civ,pref=(()=>{try{return JSON.parse(localStorage.getItem('dawn.civsetup')||'{}')}catch(e){return{}}})();
   const mine=R.CIV[pref.civ]?pref.civ:Object.keys(R.CIV)[0];
-  return`<div class="civbanner"><img src="art/scenes/title.webp" alt=""><div><b>문명의 시대</b><span>베타 · 한국과 몽골, 영웅 4명, 고대부터 화약 시대까지</span></div></div>
+  return`<div class="civbanner"><img src="art/scenes/title.webp" alt=""><div><b>문명의 시대</b><span>베타 · 7개 문명, 영웅 14명, 고대부터 근대까지</span></div></div>
   <p class="lede">실제 문명을 골라 고대에서 시작합니다. 시대가 오르면 병사들이 새 무기를 받고, 마을회관에서 문명의 영웅을 부를 수 있습니다.</p>
   <h2>내 문명</h2>
   <div class="civcards" role="radiogroup" aria-label="내 문명">${Object.entries(R.CIV).map(([k,c])=>`<label class="civcard"><input type="radio" name="civ" value="${k}" ${k===mine?'checked':''}>
     <img class="em" src="art/emblems/${c.emblem}.webp" alt=""><div class="cc"><b>${c.name}</b><small>${c.tag}</small>
-    <p>${c.bon.join(' · ')}</p><p>고유 유닛: ${R.UD[c.uu].name}(중세) · ${R.UD[c.uu2].name}(화약)</p>
+    <p>${c.bon.join(' · ')}</p><p>고유 유닛: ${[c.uu,c.uu2].map(t=>`${R.UD[t].name}(${R.AGE_N[R.UD[t].age]})`).join(' · ')}</p>
     <div class="hz">${c.heroes.map(h=>`<span><img src="art/heroes/${R.UD[h].img}_icon.webp" alt="">${R.UD[h].name}</span>`).join('')}</div></div></label>`).join('')}</div>
   <div class="setrow">
     <label class="field">상대<select id="cv-np">${[2,3,4].map(n=>`<option value="${n}" ${n===(pref.np||2)?'selected':''}>${n-1}부족</option>`).join('')}</select></label>
     <label class="field">난이도<select id="cv-diff">${Object.entries(DIFF).map(([k,v])=>`<option value="${k}" ${k===(pref.diff||'normal')?'selected':''}>${v.name}</option>`).join('')}</select></label>
     <label class="field">땅<select id="cv-size"><option value="64" ${pref.size===96?'':'selected'}>작은 땅</option><option value="96" ${pref.size===96?'selected':''}>넓은 땅</option></select></label>
+    <label class="field">승리 조건<select id="cv-win"><option value="1" ${pref.wonderWin===false?'':'selected'}>정복 + 불가사의</option><option value="0" ${pref.wonderWin===false?'selected':''}>정복만</option></select></label>
     <label class="field">지형<select id="cv-mt">${Object.entries(MTYPES).map(([k,v])=>`<option value="${k}" ${k===(pref.mtype||'grass')?'selected':''}>${v.name}</option>`).join('')}</select></label>
   </div>
-  <p class="note">상대 문명은 무작위로 정해집니다. 영웅은 쓰러져도 90초 뒤 다시 부를 수 있고, 선택한 뒤 기술 버튼(F)을 누르면 특별한 힘을 씁니다.</p>
+  <p class="note">상대 문명은 무작위로 정해집니다. 영웅은 쓰러져도 90초 뒤 다시 부를 수 있고, 선택한 뒤 기술 버튼(F)을 누르면 특별한 힘을 씁니다. 불가사의는 화약 시대부터 지을 수 있고, 완성한 뒤 5분 동안 지키면 이깁니다.</p>
   <div class="row"><button class="go" id="cv-go">문명 대전 시작</button></div>`;
 }
 function wireCivTab(root){
   const go=root.querySelector('#cv-go');if(!go)return;
-  go.onclick=()=>{audioInit();const civ=(root.querySelector('input[name=civ]:checked')||{}).value,np=+$('#cv-np').value,size=+$('#cv-size').value,diff=$('#cv-diff').value,mtype=$('#cv-mt').value;
-    try{localStorage.setItem('dawn.civsetup',JSON.stringify({civ,np,size,diff,mtype}))}catch(e){}
-    const opt={rules:'civ',size,np,diff,mtype,layout:'ring',teams:'ffa',teamList:Array.from({length:np},()=>'solo'),diffs:Array.from({length:np},()=>diff),civs:Array.from({length:np},(_,i)=>i?'random':civ)};
+  go.onclick=()=>{audioInit();const civ=(root.querySelector('input[name=civ]:checked')||{}).value,wonderWin=$('#cv-win').value==='1',np=+$('#cv-np').value,size=+$('#cv-size').value,diff=$('#cv-diff').value,mtype=$('#cv-mt').value;
+    try{localStorage.setItem('dawn.civsetup',JSON.stringify({civ,np,size,diff,mtype,wonderWin}))}catch(e){}
+    const opt={rules:'civ',wonderWin,size,np,diff,mtype,layout:'ring',teams:'ffa',teamList:Array.from({length:np},()=>'solo'),diffs:Array.from({length:np},()=>diff),civs:Array.from({length:np},(_,i)=>i?'random':civ)};
     overlay.hidden=true;started=true;newGame(opt);resize();toast('마을회관에서 일꾼을 늘리고 중세 시대를 노리세요')};
 }
 function showStart(tab){

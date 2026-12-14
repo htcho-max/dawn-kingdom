@@ -52,19 +52,20 @@ function queueItem(b,item){
   else if(!trainOf(b).includes(item))return false;
   else if(isHero(item)&&heroState(o,item)!=='ok'){if(o===0){const st=heroState(o,item);toast(st==='cool'?`${heroWait(o,item)}초 뒤에 다시 부를 수 있습니다`:st==='alive'?'이미 싸우고 있습니다':'이미 부르는 중입니다',true)}return false}
   else if(UD[item].age>P.age){if(o===0)toast(AGE_N[UD[item].age]+'가 필요합니다',true);return false}
-  const c=isT?TD[item].cost:UD[item].cost;
+  const c=isT?techCost(o,item):UD[item].cost;
   if(!afford(o,c)){if(o===0)toast(lack(o,c),true);return false}
   pay(o,c);b.queue.push(item);return true;
 }
 function cancelQueue(b,i){
   const it=b.queue[i];if(it===undefined)return;
-  const c=TD[it]?TD[it].cost:UD[it].cost,P=G.players[b.owner];for(const k in c)P[k]+=c[k];
+  const c=TD[it]?techCost(b.owner,it):UD[it].cost,P=G.players[b.owner];for(const k in c)P[k]+=c[k];
   b.queue.splice(i,1);if(i===0)b.qt=0;
 }
 
 // ---------- combat ----------
 function damage(o,dmg,src){
   if(o.dead)return;
+  if(o.eff&&o.eff.guardT>G.t)dmg*=0.5;
   o.hp-=dmg;
   if(o.owner===0&&src&&foe(0,src.owner)&&G.t-G.alertT>10){G.alertT=G.t;toast('공격받고 있습니다!',true);play('alert');const c=center(o);G.pings.push({x:c.x,y:c.y,t:3})}
   o.hitT=performance.now();o.hitG=G.t;
@@ -94,6 +95,7 @@ function hit(u,o){
   if(u.owner===0||visibleTo0(u))play(D.at==='p'?'arrow':D.siege?'collapse':'sword',u.x,u.y);
   if(D.proj==='stone')G.proj.push({x0:u.x,y0:u.y,z0:30,x1:c.x,y1:c.y,z1:20,t:0,d:Math.hypot(c.x-u.x,c.y-u.y)/260,stone:true});
   if(D.at==='p'&&D.proj!=='stone')G.proj.push({x0:u.x,y0:u.y,z0:13,x1:c.x,y1:c.y,z1:o.kind==='unit'?10:22,t:0,d:Math.hypot(c.x-u.x,c.y-u.y)/(D.shot?1100:420),shot:!!D.shot,rocket:!!D.volley});
+  if(D.fear&&o.kind==='unit')(o.eff||(o.eff={})).slowT=G.t+3;
   if(D.shot&&G.fx.length<200)G.fx.push({x:u.x+Math.cos(u.face)*12,y:u.y+Math.sin(u.face)*12,z:14,vz:10,t:0.9,l:0.9,smoke:true});
   if(D.volley&&o.kind==='unit'){let k=0;for(const e of G.units){if(k>=D.volley-1)break;if(e===o||e.dead||e.gar||!foe(u.owner,e.owner)||Math.hypot(e.x-c.x,e.y-c.y)>1.8*T)continue;k++;
     G.proj.push({x0:u.x,y0:u.y,z0:13,x1:e.x,y1:e.y,z1:10,t:-k*0.06,d:Math.hypot(e.x-u.x,e.y-u.y)/420,rocket:true});damage(e,Math.round(calcDmg(u,e)*0.7),u)}}
@@ -245,7 +247,7 @@ function updUnit(u,dt){
       const r=approach(u,b,T,dt);
       if(r===-1){resetU(u);u.state='idle';break}
       if(r===1){
-        const D2=BD[b.type];const inc=dt/D2.time;
+        const D2=BD[b.type];const inc=dt/D2.time*(civIs(b.owner,'egypt')?1.25:1)*(civIs(b.owner,'japan')&&(b.type==='castle'||b.type==='tower')?1.5:1);
         b.built=Math.min(1,b.built+inc);u.sfx=(u.sfx||0)-dt;if(u.sfx<=0){u.sfx=0.7+Math.random()*0.3;if(u.owner===0)play('hammer',u.x,u.y)}b.hp=Math.min(b.maxHp,b.hp+b.maxHp*0.9*inc);
         u.face=Math.atan2(center(b).y-u.y,center(b).x-u.x);
         if(b.built>=1)onComplete(b);
@@ -282,7 +284,7 @@ function updBld(b,dt){
     if(!isT&&popOf(b.owner)>=capOf(b.owner)){b.blocked=true;if(b.owner===0&&!b.warned){b.warned=true;toast('인구 한도에 도달했습니다. 집을 지으세요',true)}}
     else{
       b.blocked=false;b.warned=false;b.qt+=dt;
-      const need=(isT?TD[t].time:UD[t].time)*(b.owner!==0?DIFF[G.aiDiff[b.owner]].train:1)*(!isT&&((b.type==='stable'&&civIs(b.owner,'horse'))||(t==='villager'&&civIs(b.owner,'farm')))?0.75:1)*(!isT&&b.type==='stable'&&civIs(b.owner,'mongol')?0.8:1);
+      const need=(isT?TD[t].time:UD[t].time)*(b.owner!==0?DIFF[G.aiDiff[b.owner]].train:1)*(!isT&&((b.type==='stable'&&civIs(b.owner,'horse'))||(t==='villager'&&civIs(b.owner,'farm')))?0.75:1)*(!isT&&b.type==='stable'&&civIs(b.owner,'mongol')?0.8:1)*(isT&&civIs(b.owner,'greece')?0.8:1)*(isT&&G.wfx&&G.wfx.korea&&G.wfx.korea.has(b.owner)?0.7:1)*(!isT&&b.type==='stable'&&G.wfx&&G.wfx.mongol&&G.wfx.mongol.has(b.owner)?0.7:1);
       if(b.qt>=need){
         b.qt=0;b.queue.shift();
         if(isT)applyTech(b.owner,t);

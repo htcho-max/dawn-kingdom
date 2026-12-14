@@ -1,16 +1,19 @@
 // Balance arena: equal-cost armies fight on open ground. Usage: node tools/arena.mjs [unitA,unitB,...]
 // Prints wins and the average value left over for each pairing (needs `npm run build` first).
 import { openGame } from '../tests/helpers.mjs';
-const focus = (process.argv[2] || 'horsearcher,skirm,shield,camel,javelin').split(',');
-const base = ['militia', 'spearman', 'archer', 'scout', 'knight', 'longbow'];
+// RULES=civ node tools/arena.mjs a,b  → 문명의 시대 units (base = its tier-2 units)
+const civ = process.env.RULES === 'civ';
+const focus = (process.argv[2] || (civ ? 'chukonu,firelance,samurai,ashigaru,chariot,mameluke,hoplite,cataphract,slinger,gideon' : 'horsearcher,skirm,shield,camel,javelin')).split(',');
+const base = civ ? ['manatarms', 'pikeman', 'crossbow', 'knight', 'musketeer', 'halberdier', 'cuirassier'] : ['militia', 'spearman', 'archer', 'scout', 'knight', 'longbow'];
+const reps = +(process.env.REPS || 4);
 const g = await openGame();
-const res = await g.ev(({ focus, base }) => {
+const res = await g.ev(({ focus, base, civ, reps }) => {
   const cost = (t) => Object.values(__rts.ud[t].cost).reduce((a, b) => a + b, 0), out = {};
   for (const A of focus) for (const B of base.concat(focus)) {
-    if (A === B || (focus.includes(B) && A > B)) continue;
+    if (A === B || focus.includes(B)) continue;
     let wa = 0, wb = 0, va = 0, vb = 0;
-    for (let rep = 0; rep < 4; rep++) {
-      __rts.newGame({ size: 96, np: 2, layout: 'ring', mtype: 'desert', civs: [null, null] }); const G = __rts.G;
+    for (let rep = 0; rep < reps; rep++) {
+      __rts.newGame({ rules: civ ? 'civ' : 'classic', size: 96, np: 2, layout: 'ring', mtype: 'desert', civs: [null, null] }); const G = __rts.G;
       for (const r of G.res) if (r.tx > 30 && r.tx < 66 && r.ty > 30 && r.ty < 66) { r.dead = true; for (let y = r.ty; y < r.ty + r.h; y++) for (let x = r.tx; x < r.tx + r.w; x++) { G.block[y * 96 + x] = null; G.place[y * 96 + x] = null; } }
       for (let i = 0; i < 96 * 96; i++) { const x = i % 96, y = (i / 96) | 0; if (x > 30 && x < 66 && y > 30 && y < 66 && G.block[i] && G.block[i].kind === 'water') { G.block[i] = null; G.place[i] = null; } }
       G.res = G.res.filter((r) => !r.dead); for (const P of G.players) P.age = 2;
@@ -24,9 +27,9 @@ const res = await g.ev(({ focus, base }) => {
       const ra = ua.filter((u) => !u.dead).reduce((s, u) => s + u.hp / u.maxHp, 0) * cost(A), rb = ub.filter((u) => !u.dead).reduce((s, u) => s + u.hp / u.maxHp, 0) * cost(B);
       if (ra > rb) wa++; else wb++; va += ra; vb += rb;
     }
-    out[A + ' vs ' + B] = `${wa}:${wb}  남은 가치 ${Math.round(va / 4)} : ${Math.round(vb / 4)}`;
+    out[A + ' vs ' + B] = `${wa}:${wb}  남은 가치 ${Math.round(va / reps)} : ${Math.round(vb / reps)}`;
   }
   return out;
-}, { focus, base });
+}, { focus, base, civ, reps });
 for (const k in res) console.log(k.padEnd(26), res[k]);
 await g.close();
