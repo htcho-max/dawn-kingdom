@@ -269,6 +269,7 @@ window.addEventListener('keydown',e=>{
     const g=(G.groups[k]||[]).filter(o=>!o.dead&&!o.gar);if(!g.length)return;const now=performance.now();
     if(lastGrp.k===k&&now-lastGrp.t<420)centerOn(g[0]);lastGrp={k,t:now};selectArr(g);return}
   if(e.key==='a'||e.key==='A'||e.key==='ㅁ'){startAmove();return}
+  if(e.key==='f'||e.key==='F'||e.key==='ㄹ'){const h=sel.find(u=>u.owner===0&&u.kind==='unit'&&UD[u.type].hero);if(h){useSkill(h);renderPanel(true)}return}
   if(e.key==='g'||e.key==='G'||e.key==='ㅎ'){startGarrison();return}
   if(e.key==='b'||e.key==='B'||e.key==='ㅠ'){ringBell(0);return}
   const map={'ㅂ':'Q','ㅈ':'W','ㄷ':'E','ㄱ':'R','ㅅ':'T','ㅛ':'Y','ㅕ':'U','ㅑ':'I','ㅐ':'O'};

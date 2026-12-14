@@ -1,0 +1,66 @@
+# Chroma-key the #00FF00 backgrounds of the Nano Banana art, then crop and resize for the game.
+import sys, os, glob, numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+SRC = sys.argv[1]; OUT = sys.argv[2]
+
+def key(path):
+    im = Image.open(path).convert('RGB'); a = np.asarray(im).astype(np.float32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    e = g - np.maximum(r, b)                      # how much greener than the rest
+    H, W = e.shape
+    # background = strongly green regions that contain pure chroma green somewhere
+    # (border-connected or enclosed pockets), so green clothes inside a figure stay
+    border = np.concatenate([e[0], e[-1], e[:, 0], e[:, -1]])
+    ebg = float(np.median(border[border > 60])) if (border > 60).any() else 230.0
+    full = max(60.0, ebg * 0.8)
+    m = Image.fromarray(((e > 60) * 255).astype(np.uint8)).copy()
+    ys, xs = np.nonzero(e[::6, ::6] > max(full, 150))
+    for y, x in zip(ys * 6, xs * 6):
+        if m.getpixel((int(x), int(y))) == 255: ImageDraw.floodfill(m, (int(x), int(y)), 128)
+    bg = np.asarray(m) == 128
+    # soft edge: grow the region one step into the anti-aliased rim
+    ring = np.asarray(Image.fromarray(bg.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(5))) > 0
+    soft = ring & (e > 20)
+    alpha = np.ones_like(e)
+    sel = bg | soft
+    alpha[sel] = np.clip(1 - (e[sel] - 20) / (full - 20), 0, 1)
+    alpha[bg & (e > full)] = 0
+    # despill: pull leftover green out of the soft rim
+    out = a.copy()
+    cap = np.maximum(out[..., 0], out[..., 2])
+    near = np.asarray(Image.fromarray(sel.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(7))) > 0
+    out[..., 1] = np.where(near, np.minimum(out[..., 1], cap + 6), out[..., 1])
+    rgba = np.dstack([out, alpha * 255]).astype(np.uint8)
+    img = Image.fromarray(rgba, 'RGBA')
+    # Gemini sparkle in the bottom-right corner: clear it when it sits on background
+    bx0, by0 = int(W * 0.93), int(H * 0.93)
+    box = alpha[by0:H, bx0:W]
+    edge = np.concatenate([box[0], box[:, 0]])
+    if (edge < 0.05).mean() > 0.6:
+        al = np.asarray(img.getchannel('A')).copy(); al[by0:H, bx0:W] = 0
+        img.putalpha(Image.fromarray(al))
+    return img
+
+def fit(img, w, h):
+    im = img.copy(); im.thumbnail((w, h), Image.LANCZOS); return im
+
+os.makedirs(OUT, exist_ok=True)
+report = []
+for p in sorted(glob.glob(os.path.join(SRC, '*.png'))):
+    name = os.path.basename(p)[:-4]
+    img = key(p)
+    bbox = img.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()
+    if name.startswith('hero_'):
+        d = os.path.join(OUT, 'heroes'); os.makedirs(d, exist_ok=True)
+        fit(img, 384, 512).save(os.path.join(d, name[5:] + '.webp'), quality=88, method=6)
+        W = img.width; sq = img.crop((0, 0, W, W))                 # head-and-shoulders square for buttons
+        sq.resize((192, 192), Image.LANCZOS).save(os.path.join(d, name[5:] + '_icon.webp'), quality=88, method=6)
+    elif name.startswith('emblem_'):
+        d = os.path.join(OUT, 'emblems'); os.makedirs(d, exist_ok=True)
+        c = img.crop(bbox); s = max(c.size); sqi = Image.new('RGBA', (s, s)); sqi.paste(c, ((s - c.width) // 2, (s - c.height) // 2))
+        sqi.resize((256, 256), Image.LANCZOS).save(os.path.join(d, name[7:] + '.webp'), quality=90, method=6)
+    elif name.startswith('wonder_'):
+        d = os.path.join(OUT, 'wonders'); os.makedirs(d, exist_ok=True)
+        c = img.crop(bbox); fit(c, 384, 512).save(os.path.join(d, name[7:] + '.webp'), quality=88, method=6)
+    report.append(f'{name} bbox={bbox}')
+print('\n'.join(report))

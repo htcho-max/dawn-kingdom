@@ -4,6 +4,7 @@ function spawnUnit(type,owner,x,y){
   const D=UD[type];
   let hp0=D.hp+(type==='villager'?G.players[owner].m.vilHp:0);
   if(D.cls==='cav'&&civIs(owner,'horse'))hp0=Math.round(hp0*1.2);
+  if(D.hero&&owner===0&&G.t>1)setTimeout(()=>toast(jo(D.name,'이','가')+' 도착했습니다'),50);
   const u={kind:'unit',id:G.nid++,type,owner,x,y,hp:hp0,maxHp:hp0,gspd:0,state:'idle',path:[],tgt:null,carry:{t:null,n:0},cd:0,repath:0,stuck:0,acq:Math.random()*0.4,face:Math.PI/2,anim:Math.random()*10,gtype:null,moving:false};
   G.units.push(u);return u;
 }
@@ -49,6 +50,7 @@ function queueItem(b,item){
   if(b.queue.length>=5){if(o===0)toast('대기열이 가득 찼습니다');return false}
   if(isT){const st=techState(o,item);if(st!=='ok'){if(o===0)toast(st==='req'?TD[item].reqTxt+'이 필요합니다':st==='locked'?AGE_N[TD[item].age]+'가 필요합니다':'지금은 연구할 수 없습니다',true);return false}}
   else if(!trainOf(b).includes(item))return false;
+  else if(isHero(item)&&heroState(o,item)!=='ok'){if(o===0){const st=heroState(o,item);toast(st==='cool'?`${heroWait(o,item)}초 뒤에 다시 부를 수 있습니다`:st==='alive'?'이미 싸우고 있습니다':'이미 부르는 중입니다',true)}return false}
   else if(UD[item].age>P.age){if(o===0)toast(AGE_N[UD[item].age]+'가 필요합니다',true);return false}
   const c=isT?TD[item].cost:UD[item].cost;
   if(!afford(o,c)){if(o===0)toast(lack(o,c),true);return false}
@@ -65,7 +67,7 @@ function damage(o,dmg,src){
   if(o.dead)return;
   o.hp-=dmg;
   if(o.owner===0&&src&&foe(0,src.owner)&&G.t-G.alertT>10){G.alertT=G.t;toast('공격받고 있습니다!',true);play('alert');const c=center(o);G.pings.push({x:c.x,y:c.y,t:3})}
-  o.hitT=performance.now();
+  o.hitT=performance.now();o.hitG=G.t;
   if(o.owner===0&&src&&foe(0,src.owner)&&!G.tipAttack){G.tipAttack=true;setTimeout(()=>toast('팁: 종 울리기(B)로 일꾼을 마을회관에 대피시키면 화살이 늘어납니다'),1800)}
   if(o.kind==='unit'&&src&&src.kind==='unit'&&!o.dead&&o.type!=='villager'&&!UD[o.type].onlyBld&&!UD[o.type].noAtk&&!src.gar&&!(o.stance==='hold'&&entDist(o,src)>rangeOf(o)*T+4)){
     if(o.state==='idle'){const lp={x:o.x,y:o.y};cmdAttack(o,src);o.leash=lp}
@@ -78,6 +80,7 @@ function damage(o,dmg,src){
 function kill(o,src){
   o.dead=true;
   if(src&&src.owner!==undefined)G.stats[src.owner].kills++;
+  if(o.kind==='unit'&&UD[o.type].hero)heroDown(o);
   if(G.scn)scnKill(o,src);
   if(o.owner!==undefined)G.stats[o.owner].lost++;
   const c=center(o);
@@ -90,7 +93,10 @@ function hit(u,o){
   const D=UD[u.type],c=center(o);u.face=Math.atan2(c.y-u.y,c.x-u.x);
   if(u.owner===0||visibleTo0(u))play(D.at==='p'?'arrow':D.siege?'collapse':'sword',u.x,u.y);
   if(D.proj==='stone')G.proj.push({x0:u.x,y0:u.y,z0:30,x1:c.x,y1:c.y,z1:20,t:0,d:Math.hypot(c.x-u.x,c.y-u.y)/260,stone:true});
-  if(D.at==='p')G.proj.push({x0:u.x,y0:u.y,z0:13,x1:c.x,y1:c.y,z1:o.kind==='unit'?10:22,t:0,d:Math.hypot(c.x-u.x,c.y-u.y)/420});
+  if(D.at==='p'&&D.proj!=='stone')G.proj.push({x0:u.x,y0:u.y,z0:13,x1:c.x,y1:c.y,z1:o.kind==='unit'?10:22,t:0,d:Math.hypot(c.x-u.x,c.y-u.y)/(D.shot?1100:420),shot:!!D.shot,rocket:!!D.volley});
+  if(D.shot&&G.fx.length<200)G.fx.push({x:u.x+Math.cos(u.face)*12,y:u.y+Math.sin(u.face)*12,z:14,vz:10,t:0.9,l:0.9,smoke:true});
+  if(D.volley&&o.kind==='unit'){let k=0;for(const e of G.units){if(k>=D.volley-1)break;if(e===o||e.dead||e.gar||!foe(u.owner,e.owner)||Math.hypot(e.x-c.x,e.y-c.y)>1.8*T)continue;k++;
+    G.proj.push({x0:u.x,y0:u.y,z0:13,x1:e.x,y1:e.y,z1:10,t:-k*0.06,d:Math.hypot(e.x-u.x,e.y-u.y)/420,rocket:true});damage(e,Math.round(calcDmg(u,e)*0.7),u)}}
   const dmg=calcDmg(u,o);
   if((u.owner===0||o.owner===0)&&G.fx.length<160&&visibleTo0(o)){const bon=o.kind==='unit'?bonusOf(u,o):0,c2=center(o);
     G.fx.push({x:c2.x+(Math.random()-.5)*8,y:c2.y,z:o.kind==='unit'?30:(BH[o.type]||20)*0.6,vz:22,t:0.9,txt:(bon?'!':'')+Math.round(dmg),sz:bon?12:10,c:bon?'#ffd34d':o.owner===0?'#ff9a8c':'#f4ecd4'})}
@@ -100,7 +106,7 @@ function bonusOf(src,tgt){const D=UD[src.type];return D&&D.bonus&&tgt.kind==='un
 const leashOf=u=>u.stance==='def'?4*T:10*T;
 function acquire(u,incB){
   const D=UD[u.type],los=(D.los+(D.at==='p'?G.players[u.owner].m.prng:0))*T;let best=null,bd=los;
-  if(!D.onlyBld)for(const e of G.units){if(e.dead||e.gar||ally(e.owner,u.owner))continue;const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<bd){bd=d;best=e}}
+  if(!D.onlyBld)for(const e of G.units){if(e.dead||e.gar||ally(e.owner,u.owner)||(e.eff&&e.eff.hideT>G.t))continue;const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<bd){bd=d;best=e}}
   if(!best&&(incB||D.onlyBld&&u.aggr))for(const b of G.blds){if(b.dead||ally(b.owner,u.owner))continue;const d=rectDist(u.x,u.y,b);if(d<bd){bd=d;best=b}}
   return best;
 }
@@ -164,7 +170,7 @@ function updUnit(u,dt){
       if(D.onlyBld&&o.kind==='unit'){resetU(u);u.state='idle';break}
       const r=approach(u,o,rangeOf(u)*T+(o.kind==='unit'?0:2),dt);
       if(r===-1){const res=u.resume;resetU(u);if(res)cmdAmove(u,res.x,res.y);else u.state='idle';break}
-      if(r===1&&u.cd<=0){hit(u,o);u.cd=D.rate}
+      if(r===1&&u.cd<=0){hit(u,o);u.cd=rateOf(u)}
       break;}
     case 'trade':{
       let A=u.ta;const B=u.tb;
@@ -276,7 +282,7 @@ function updBld(b,dt){
     if(!isT&&popOf(b.owner)>=capOf(b.owner)){b.blocked=true;if(b.owner===0&&!b.warned){b.warned=true;toast('인구 한도에 도달했습니다. 집을 지으세요',true)}}
     else{
       b.blocked=false;b.warned=false;b.qt+=dt;
-      const need=(isT?TD[t].time:UD[t].time)*(b.owner!==0?DIFF[G.aiDiff[b.owner]].train:1)*(!isT&&((b.type==='stable'&&civIs(b.owner,'horse'))||(t==='villager'&&civIs(b.owner,'farm')))?0.75:1);
+      const need=(isT?TD[t].time:UD[t].time)*(b.owner!==0?DIFF[G.aiDiff[b.owner]].train:1)*(!isT&&((b.type==='stable'&&civIs(b.owner,'horse'))||(t==='villager'&&civIs(b.owner,'farm')))?0.75:1)*(!isT&&b.type==='stable'&&civIs(b.owner,'mongol')?0.8:1);
       if(b.qt>=need){
         b.qt=0;b.queue.shift();
         if(isT)applyTech(b.owner,t);
@@ -295,7 +301,7 @@ function updBld(b,dt){
     b.cd-=dt;
     if(b.cd<=0){
       const c=center(b),rng2=(D.atk.range+G.players[b.owner].m.prng)*T,tg=[];
-      for(const e of G.units){if(e.dead||e.gar||ally(e.owner,b.owner))continue;const d=Math.hypot(e.x-c.x,e.y-c.y);if(d<rng2)tg.push([d,e])}
+      for(const e of G.units){if(e.dead||e.gar||ally(e.owner,b.owner)||(e.eff&&e.eff.hideT>G.t))continue;const d=Math.hypot(e.x-c.x,e.y-c.y);if(d<rng2)tg.push([d,e])}
       if(tg.length){tg.sort((a,b2)=>a[0]-b2[0]);b.cd=D.atk.rate;
         const n=(D.atk.n||1)+b.garrison.length,k=Math.min(3,tg.length);
         if(b.owner===0||visibleTo0(b))play('arrow',c.x,c.y);
@@ -395,6 +401,6 @@ function computeVis(){
   for(let i=0;i<N;i++){d[i*4]=9;d[i*4+1]=12;d[i*4+2]=19;d[i*4+3]=!G.exp[i]?255:!v[i]?120:0}
   fogX.putImageData(fogImg,0,0);
 }
-const visibleTo0=o=>{if(o.owner!==undefined&&ally(0,o.owner))return true;if(o.kind==='unit')return!!G.vis[idx(Math.floor(o.x/T),Math.floor(o.y/T))];
+const visibleTo0=o=>{if(o.owner!==undefined&&ally(0,o.owner))return true;if(o.kind==='unit'&&o.eff&&o.eff.hideT>G.t)return false;if(o.kind==='unit')return!!G.vis[idx(Math.floor(o.x/T),Math.floor(o.y/T))];
   for(let y=o.ty;y<o.ty+o.h;y++)for(let x=o.tx;x<o.tx+o.w;x++)if(o.kind==='bld'?G.vis[idx(x,y)]:G.exp[idx(x,y)])return true;return false};
 const knownTo0=o=>{if(o.owner!==undefined&&ally(0,o.owner))return true;if(o.kind==='unit')return visibleTo0(o);for(let y=o.ty;y<o.ty+o.h;y++)for(let x=o.tx;x<o.tx+o.w;x++)if(G.exp[idx(x,y)])return true;return false};

@@ -9,20 +9,20 @@ function serialize(){
   const id=o=>o&&!o.dead?o.id:null,P0=G.players[0];
   const goal=u=>u.state==='move'&&u.path.length?u.path[u.path.length-1]:null;
   return JSON.stringify({v:1,meta:{when:Date.now(),t:G.t,diff:(MTYPES[G.mtype]||MTYPES.grass).name+' · '+G.diff.name,age:AGE_N[P0.age],map:MAPS[MW]?MAPS[MW].name:'',np:G.np},
-    v2:1,size:MW,np:G.np,opt:G.opt,team:G.team,aiDiff:G.aiDiff,mtype:G.mtype||'grass',starts:G.starts,road:packBits(G.road||new Uint8Array(N)),ais:G.ais,
+    v2:1,rules:RULES,size:MW,np:G.np,opt:G.opt,team:G.team,aiDiff:G.aiDiff,mtype:G.mtype||'grass',starts:G.starts,road:packBits(G.road||new Uint8Array(N)),ais:G.ais,
     seed:G.seed,diffKey:G.diffKey,t:G.t,nid:G.nid,stats:G.stats,exp:packBits(G.exp),water:packBits(G.water),
-    hist:G.hist||null,guide:G.guide||0,scn:G.scn||null,players:G.players.map(P=>({civ:P.civ||null,ageT:P.ageT||[],outT:P.outT,out:!!P.out,food:P.food,wood:P.wood,gold:P.gold,age:P.age,tech:[...P.tech],m:P.m,price:P.price})),
+    hist:G.hist||null,guide:G.guide||0,scn:G.scn||null,players:G.players.map(P=>({civ:P.civ||null,heroT:P.heroT||null,ageT:P.ageT||[],outT:P.outT,out:!!P.out,food:P.food,wood:P.wood,gold:P.gold,age:P.age,tech:[...P.tech],m:P.m,price:P.price})),
     groups:Object.fromEntries(Object.entries(G.groups).map(([k,a])=>[k,a.filter(o=>!o.dead).map(o=>o.id)])),
     res:G.res.filter(r=>!r.dead).map(r=>[r.id,r.sub,r.tx,r.ty,Math.round(r.amount*10)/10,r.max,+r.v.toFixed(3)]),
     blds:G.blds.filter(b=>!b.dead).map(b=>({id:b.id,type:b.type,owner:b.owner,tx:b.tx,ty:b.ty,hp:b.hp,built:b.built,queue:b.queue,qt:b.qt,cd:b.cd,food:b.food,repeat:b.repeat||null,rally:b.rally?{x:b.rally.x,y:b.rally.y,obj:id(b.rally.obj)}:null})),
     units:G.units.filter(u=>!u.dead).map(u=>({id:u.id,type:u.type,owner:u.owner,x:u.x,y:u.y,hp:u.hp,maxHp:u.maxHp,state:u.state,tgt:id(u.tgt),dropT:id(u.dropT),carry:u.carry,cd:u.cd,gtype:u.gtype,
-      dest:u.dest||null,resume:u.resume||null,leash:u.leash||null,goal:goal(u),aggr:!!u.aggr,gspd:u.gspd||0,face:u.face,stance:u.stance||null,gar:id(u.gar),homeM:id(u.homeM),ta:id(u.ta),tb:id(u.tb),bell:u.bell?{state:u.bell.state,tgt:id(u.bell.tgt),gtype:u.bell.gtype}:null})),
+      dest:u.dest||null,resume:u.resume||null,leash:u.leash||null,goal:goal(u),aggr:!!u.aggr,gspd:u.gspd||0,face:u.face,stance:u.stance||null,skT:u.skT||0,gar:id(u.gar),homeM:id(u.homeM),ta:id(u.ta),tb:id(u.tb),bell:u.bell?{state:u.bell.state,tgt:id(u.bell.tgt),gtype:u.bell.gtype}:null})),
     decals:G.decals.map(d=>[Math.round(d.x),Math.round(d.y),d.type,d.t>1e8?-1:Math.round(d.t),d.r||0]),
     cam:{x:cam.x,y:cam.y,z:Z}});
 }
 function deserialize(str){
   const S=JSON.parse(str);if(S.v!==1)throw new Error('version');
-  const size=S.size||64,np=S.np||S.players.length;setMap(size);
+  const size=S.size||64,np=S.np||S.players.length;applyRules(S.rules||'classic');setMap(size);
   G={seed:S.seed,opt:S.opt||{diff:S.diffKey,size,np,layout:'ring',teams:'ffa'},np,saveT:60,priceT:10,t:S.t,nid:1,units:[],blds:[],res:[],proj:[],fx:[],pings:[],decals:[],
     block:new Array(N).fill(null),place:new Array(N).fill(null),vis:new Uint8Array(N),exp:new Uint8Array(N),water:new Uint8Array(N),road:new Uint8Array(N),
     players:Array.from({length:np},mkPlayer),groups:{},stats:S.stats,diff:DIFF[S.diffKey],diffKey:S.diffKey,visT:0,aiT:Array.from({length:np},(_,i)=>1+i*0.137),uiT:0,alertT:-99,over:false,
@@ -30,11 +30,11 @@ function deserialize(str){
   if(S.road)for(let i=0;i<N;i++)G.road[i]=S.road.charCodeAt(i)===49?1:0;
   for(let i=0;i<N;i++){G.exp[i]=S.exp.charCodeAt(i)===49?1:0;if(S.water.charCodeAt(i)===49){G.water[i]=1;G.block[i]=WATER;G.place[i]=WATER}}
   G.hist=S.hist||null;G.guide=S.guide||0;G.scn=S.scn&&SCN_BY[S.scn.id]!==undefined?S.scn:null;
-  S.players.forEach((q,i)=>{const P=G.players[i];Object.assign(P,{civ:q.civ||null,ageT:q.ageT||[],outT:q.outT,out:!!q.out,food:q.food,wood:q.wood,gold:q.gold,age:q.age,tech:new Set(q.tech),m:q.m,price:q.price||{food:100,wood:100}})});
+  S.players.forEach((q,i)=>{const P=G.players[i];Object.assign(P,{civ:q.civ||null,heroT:q.heroT||null,ageT:q.ageT||[],outT:q.outT,out:!!q.out,food:q.food,wood:q.wood,gold:q.gold,age:q.age,tech:new Set(q.tech),m:q.m,price:q.price||{food:100,wood:100}})});
   const byId=new Map();
   for(const [id,sub,tx,ty,amt,max,v] of S.res){const r=placeRes(sub,tx,ty,amt);if(!r)continue;r.id=id;r.max=max;r.v=v;byId.set(id,r)}
   for(const q of S.blds){const b=placeBld(q.type,q.owner,q.tx,q.ty,true);Object.assign(b,{repeat:q.repeat||null,id:q.id,hp:q.hp,built:q.built,queue:q.queue,qt:q.qt,cd:q.cd,food:q.food});b.rallyRaw=q.rally;byId.set(q.id,b)}
-  for(const q of S.units){const u=spawnUnit(q.type,q.owner,q.x,q.y);Object.assign(u,{stance:q.stance||undefined,id:q.id,hp:q.hp,maxHp:q.maxHp,state:q.state,carry:q.carry,cd:q.cd,gtype:q.gtype,dest:q.dest,resume:q.resume,leash:q.leash,aggr:q.aggr,gspd:q.gspd,face:q.face});u.raw=q;byId.set(q.id,u)}
+  for(const q of S.units){const u=spawnUnit(q.type,q.owner,q.x,q.y);Object.assign(u,{skT:q.skT||0,stance:q.stance||undefined,id:q.id,hp:q.hp,maxHp:q.maxHp,state:q.state,carry:q.carry,cd:q.cd,gtype:q.gtype,dest:q.dest,resume:q.resume,leash:q.leash,aggr:q.aggr,gspd:q.gspd,face:q.face});u.raw=q;byId.set(q.id,u)}
   const ref=i=>i==null?null:byId.get(i)||null;
   for(const b of G.blds){const r=b.rallyRaw;delete b.rallyRaw;b.rally=r?{x:r.x,y:r.y,obj:ref(r.obj)}:null}
   for(const u of G.units){const q=u.raw;delete u.raw;u.tgt=ref(q.tgt);u.dropT=ref(q.dropT);u.homeM=ref(q.homeM);u.ta=ref(q.ta);u.tb=ref(q.tb);

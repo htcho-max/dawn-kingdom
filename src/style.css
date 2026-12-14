@@ -216,3 +216,27 @@ body.touch .qi{padding:6px 10px;font-size:13px}
 #tab-free,#tab-camp{display:flex;flex-direction:column;gap:16px}
 #tab-free[hidden],#tab-camp[hidden]{display:none}
 .card .tabs.modes{margin:0}
+/* 문명의 시대: heroes */
+.cmd .ci{position:absolute;right:4px;top:4px;width:26px;height:26px;border-radius:50%;object-fit:cover;border:1px solid var(--brass-dim)}
+.cmd{position:relative}
+#info-main .portrait{float:left;width:72px;height:96px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--brass-dim);margin:0 12px 4px 0;background:#0b0e14}
+.herotag{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--brass);color:#1a1408;vertical-align:middle;font-family:var(--f-body, inherit)}
+#tab-civ{display:flex;flex-direction:column;gap:16px}
+#tab-civ[hidden]{display:none}
+.tabs.modes small{font-size:10px;color:var(--brass);margin-left:2px}
+.civbanner{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--brass-dim);aspect-ratio:16/6}
+.civbanner img{width:100%;height:100%;object-fit:cover;display:block}
+.civbanner div{position:absolute;left:0;right:0;bottom:0;padding:24px 14px 10px;background:linear-gradient(transparent,rgba(10,12,18,.85));display:flex;flex-direction:column;gap:2px}
+.civbanner b{font-family:'Gowun Batang',serif;font-size:22px;color:#f6e7c1}
+.civbanner span{font-size:12px;color:#d8cdb4}
+.civcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.civcard{display:flex;gap:10px;align-items:flex-start;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer}
+.civcard:has(input:checked){border-color:var(--brass);box-shadow:0 0 0 1px var(--brass) inset}
+.civcard input{position:absolute;opacity:0;pointer-events:none}
+.civcard .em{width:64px;height:64px;flex:none}
+.civcard .cc{display:flex;flex-direction:column;gap:3px;min-width:0}
+.civcard b{font-size:16px}.civcard small{color:var(--brass);font-size:12px}
+.civcard p{margin:0;font-size:12px;color:var(--muted);line-height:1.45}
+.civcard .hz{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.civcard .hz span{display:flex;align-items:center;gap:5px;font-size:12px}
+.civcard .hz img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid var(--brass-dim)}

@@ -45,4 +45,10 @@ writeFileSync(join(root, 'dist', 'sw.js'), src('sw.js').replace('__VERSION__', v
 copyFileSync(join(root, 'src', 'manifest.webmanifest'), join(root, 'dist', 'manifest.webmanifest'));
 mkdirSync(join(root, 'dist', 'icons'), { recursive: true });
 for (const f of readdirSync(join(root, 'src', 'icons'))) copyFileSync(join(root, 'src', 'icons', f), join(root, 'dist', 'icons', f));
+
+// Art for 문명의 시대 (portraits, emblems, wonders, scenes): copied as-is.
+for (const sub of readdirSync(join(root, 'src', 'art'))) {
+  mkdirSync(join(root, 'dist', 'art', sub), { recursive: true });
+  for (const f of readdirSync(join(root, 'src', 'art', sub))) copyFileSync(join(root, 'src', 'art', sub, f), join(root, 'dist', 'art', sub, f));
+}
 console.log(`built dist/index.html (${(full.length / 1024).toFixed(0)} KB), dist/artifact.html, PWA ${version}`);

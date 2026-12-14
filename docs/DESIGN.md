@@ -13,6 +13,12 @@
 - **저장:** localStorage(자동 + 3칸)와 저장 코드. 이전 버전 저장 코드를 계속 불러올 수 있어야 하며 `tests/saves.test.mjs`로 확인합니다.
 - **입력:** 마우스·키보드와 터치를 모두 처리합니다. 터치 모드는 `body.touch` 클래스로 켜지고, `pointer:coarse` 감지 또는 첫 터치 입력 시 자동으로 전환됩니다(설정 `dawn.touch`: auto/on/off).
 
+## 규칙 묶음 (클래식 / 문명의 시대)
+- `00b-rules.js`: `RULESETS.classic`은 불러올 때의 원래 표(UD·BD·TD·CIV·AGE_N·BUILD_PAGES)를 그대로 떠 둔 것. `applyRules(key)`가 이 공용 표들의 내용을 통째로 바꿔 끼움(다른 코드는 표를 그대로 읽음). `newGame(opt.rules)`·`deserialize(S.rules)`·`showStart()`(클래식으로 되돌림)에서 부름.
+- `00c-civ.js`: 문명의 시대 표. `LINES`(병종 계열: 시대별 단계)가 있으면 `trainOf`가 시대에 맞는 단계를 보여 주고, 시대가 오르면 `upgradeLines`가 기존 유닛·대기열을 새 단계로 바꿈. `lineBase(t)`로 계열 이름을 얻음(AI 가중치).
+- 영웅(`04b-heroes.js`): `UD[t].hero` + `aura`(cls·atk/rng/arm/spd) + `skill`(salsu·crane·gale·flank). `heroTick`이 0.5초마다 `u.buf`(오라)와 화상 피해를 계산, 기술은 `u.eff`(slowT·burnT·rapidT·rushT·hideT). `atkOf/rangeOf/armOf/speedOf/rateOf`가 buf·eff를 반영. 숨은 유닛(hideT)은 acquire·탑·AI 인식·내 화면에서 빠짐. 쓰러지면 `P.heroT[t]`에 90초.
+- 그림: `08-render.js`의 `VARIANT`(새 병종을 기존 그림의 변형으로), `drawCannon`·`drawHwacha`, 영웅은 금색 고리 + 깃발.
+
 ## 문명
 - `CIV`(00-data.js): 보너스 설명, 고유 유닛(`uu`)과 훈련 건물(`uuAt`). `trainOf(b)`가 건물별 훈련 목록에 고유 유닛을 붙임.
 - 보너스 적용 위치: 시작 시 `applyCivStart`(사거리·채집·농장 → P.m, 저장에 포함), `spawnUnit`(기병 체력), `placeBld`(건물 체력), `calcDmg`(건물 화살), `updBld`(생산 시간), 교역 수익·시장 시세.

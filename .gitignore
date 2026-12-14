@@ -5,3 +5,4 @@ test-results/
 !docs/**/*.png
 .DS_Store
 !src/icons/*.png
+art-src/

@@ -33,14 +33,45 @@ function installHTML(){
 }
 function refreshInstall(){const el=document.getElementById('install-slot');if(!el)return;el.innerHTML=installHTML();
   const b=document.getElementById('inst');if(b)b.onclick=async()=>{const ev=installEvt;if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}installEvt=null;refreshInstall()}}
+// 문명의 시대 is in beta: shown after the page is opened once with ?beta in the address
+const BETA=(()=>{try{if(/[?&]beta\b/.test(location.search))localStorage.setItem('dawn.beta','1');return localStorage.getItem('dawn.beta')==='1'}catch(e){return/[?&]beta\b/.test(location.search)}})();
+function civTabHTML(){
+  const R=RULESETS.civ,pref=(()=>{try{return JSON.parse(localStorage.getItem('dawn.civsetup')||'{}')}catch(e){return{}}})();
+  const mine=R.CIV[pref.civ]?pref.civ:Object.keys(R.CIV)[0];
+  return`<div class="civbanner"><img src="art/scenes/title.webp" alt=""><div><b>문명의 시대</b><span>베타 · 한국과 몽골, 영웅 4명, 고대부터 화약 시대까지</span></div></div>
+  <p class="lede">실제 문명을 골라 고대에서 시작합니다. 시대가 오르면 병사들이 새 무기를 받고, 마을회관에서 문명의 영웅을 부를 수 있습니다.</p>
+  <h2>내 문명</h2>
+  <div class="civcards" role="radiogroup" aria-label="내 문명">${Object.entries(R.CIV).map(([k,c])=>`<label class="civcard"><input type="radio" name="civ" value="${k}" ${k===mine?'checked':''}>
+    <img class="em" src="art/emblems/${c.emblem}.webp" alt=""><div class="cc"><b>${c.name}</b><small>${c.tag}</small>
+    <p>${c.bon.join(' · ')}</p><p>고유 유닛: ${R.UD[c.uu].name}(중세) · ${R.UD[c.uu2].name}(화약)</p>
+    <div class="hz">${c.heroes.map(h=>`<span><img src="art/heroes/${R.UD[h].img}_icon.webp" alt="">${R.UD[h].name}</span>`).join('')}</div></div></label>`).join('')}</div>
+  <div class="setrow">
+    <label class="field">상대<select id="cv-np">${[2,3,4].map(n=>`<option value="${n}" ${n===(pref.np||2)?'selected':''}>${n-1}부족</option>`).join('')}</select></label>
+    <label class="field">난이도<select id="cv-diff">${Object.entries(DIFF).map(([k,v])=>`<option value="${k}" ${k===(pref.diff||'normal')?'selected':''}>${v.name}</option>`).join('')}</select></label>
+    <label class="field">땅<select id="cv-size"><option value="64" ${pref.size===96?'':'selected'}>작은 땅</option><option value="96" ${pref.size===96?'selected':''}>넓은 땅</option></select></label>
+    <label class="field">지형<select id="cv-mt">${Object.entries(MTYPES).map(([k,v])=>`<option value="${k}" ${k===(pref.mtype||'grass')?'selected':''}>${v.name}</option>`).join('')}</select></label>
+  </div>
+  <p class="note">상대 문명은 무작위로 정해집니다. 영웅은 쓰러져도 90초 뒤 다시 부를 수 있고, 선택한 뒤 기술 버튼(F)을 누르면 특별한 힘을 씁니다.</p>
+  <div class="row"><button class="go" id="cv-go">문명 대전 시작</button></div>`;
+}
+function wireCivTab(root){
+  const go=root.querySelector('#cv-go');if(!go)return;
+  go.onclick=()=>{audioInit();const civ=(root.querySelector('input[name=civ]:checked')||{}).value,np=+$('#cv-np').value,size=+$('#cv-size').value,diff=$('#cv-diff').value,mtype=$('#cv-mt').value;
+    try{localStorage.setItem('dawn.civsetup',JSON.stringify({civ,np,size,diff,mtype}))}catch(e){}
+    const opt={rules:'civ',size,np,diff,mtype,layout:'ring',teams:'ffa',teamList:Array.from({length:np},()=>'solo'),diffs:Array.from({length:np},()=>diff),civs:Array.from({length:np},(_,i)=>i?'random':civ)};
+    overlay.hidden=true;started=true;newGame(opt);resize();toast('마을회관에서 일꾼을 늘리고 중세 시대를 노리세요')};
+}
 function showStart(tab){
+  applyRules('classic');
   started=false;overlay.hidden=false;try{tab=tab||localStorage.getItem('dawn.tab')||'free'}catch(e){tab=tab||'free'}
+  if(tab==='civ'&&!BETA)tab='free';
   overlay.innerHTML=`<div class="card">
   <h1>새벽의 왕국</h1>
   <div id="install-slot"></div>
-  <div class="tabs modes" role="tablist" aria-label="게임 방식"><button role="tab" data-tab="free" aria-selected="${tab!=='camp'}">자유 대전</button><button role="tab" data-tab="camp" aria-selected="${tab==='camp'}">캠페인</button></div>
+  <div class="tabs modes" role="tablist" aria-label="게임 방식"><button role="tab" data-tab="free" aria-selected="${tab==='free'}">자유 대전</button><button role="tab" data-tab="camp" aria-selected="${tab==='camp'}">캠페인</button>${BETA?`<button role="tab" data-tab="civ" aria-selected="${tab==='civ'}">문명의 시대 <small>베타</small></button>`:''}</div>
+  ${BETA?`<section id="tab-civ" ${tab==='civ'?'':'hidden'}>${civTabHTML()}</section>`:''}
   <section id="tab-camp" ${tab==='camp'?'':'hidden'}><p class="lede">짧은 임무 여섯 개로 이루어진 이야기입니다. 임무마다 목표와 조건이 다르고, 마치면 다음 임무가 열립니다.</p>${campaignHTML()}</section>
-  <section id="tab-free" ${tab==='camp'?'hidden':''}>
+  <section id="tab-free" ${tab==='free'?'':'hidden'}>
   <p class="lede">땅과 부족을 정하고, 일꾼 셋과 마을회관 하나로 시작합니다. 자원을 모아 시대를 발전시키고, 상성을 맞춘 군대로 적 부족의 마을회관을 모두 무너뜨리세요. 컴퓨터 부족들도 같은 방식으로 성장하며 가까운 적부터 공격합니다.</p>
   <h2>땅</h2>
   <div class="diff" id="opt-size">
@@ -69,7 +100,8 @@ function showStart(tab){
   <details class="xd"><summary>저장 코드로 불러오기</summary>${XFER_HTML}</details></div>`;
   wireSlots(overlay);wireXfer(overlay,false);wireCampaign(overlay);refreshInstall();
   overlay.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;try{localStorage.setItem('dawn.tab',t)}catch(e){}
-    overlay.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));$('#tab-camp').hidden=t!=='camp';$('#tab-free').hidden=t==='camp'});
+    overlay.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));for(const k of ['free','camp','civ']){const el=document.getElementById('tab-'+k);if(el)el.hidden=t!==k}});
+  wireCivTab(overlay);
   let pref={size:64,np:2,layout:'ring',teams:'ffa',diff:'normal',mtype:'grass',teamList:[],diffs:[],civs:[]};try{Object.assign(pref,JSON.parse(localStorage.getItem('dawn.setup')||'{}'))}catch(e){}
   const szIn=[...overlay.querySelectorAll('input[name=sz]')],npSel=$('#opt-np'),tmSel=$('#opt-teams'),dfSel=$('#opt-diff'),mtSel=$('#opt-mtype'),tb=$('#tribes');
   let teamList=(pref.teamList||[]).slice(),diffs=(pref.diffs||[]).slice(),civs=(pref.civs||[]).slice();

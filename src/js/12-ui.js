@@ -15,9 +15,10 @@ function commandsFor(){
   const P=G.players[0];
   if(own[0].kind==='bld'){
     const b=own[0];if(b.built<1)return[];const cmds=[];
-    for(const t of trainOf(b)){const lock=UD[t].age>P.age;
-      cmds.push({label:UD[t].name,cost:UD[t].cost,lock:lock?AGE_N[UD[t].age]:null,tip:UD[t].desc,run:()=>queueItem(b,t),ok:()=>!lock&&afford(0,UD[t].cost)&&b.queue.length<5})}
-    {const tr=trainOf(b).filter(t=>UD[t].age<=P.age);
+    for(const t of trainOf(b)){const lock=UD[t].age>P.age,H=UD[t].hero,hs=H?heroState(0,t):'ok';
+      cmds.push({label:UD[t].name,img:H?UD[t].img:null,cost:UD[t].cost,lock:lock?AGE_N[UD[t].age]:hs==='alive'?'출전 중':hs==='queued'?'부르는 중':hs==='cool'?heroWait(0,t)+'초 뒤':null,
+        tip:H?`영웅 · ${UD[t].bio} 늘 켜진 효과: ${UD[t].aura.txt}. 기술 「${UD[t].skill.name}」: ${UD[t].skill.txt}`:UD[t].desc,run:()=>queueItem(b,t),ok:()=>!lock&&(!H||heroState(0,t)==='ok')&&afford(0,UD[t].cost)&&b.queue.length<5})}
+    {const tr=trainOf(b).filter(t=>UD[t].age<=P.age&&!UD[t].hero);
       if(tr.length)cmds.push({label:b.repeat?'반복: '+UD[b.repeat].name:'반복 생산',cost:{},on:!!b.repeat,tip:'대기열이 비면 같은 유닛을 자원이 허락하는 한 계속 만듭니다. 누를 때마다 다음 유닛으로 바뀌고, 마지막에 꺼집니다.',run:()=>{const i=b.repeat?tr.indexOf(b.repeat):-1;b.repeat=i+1<tr.length?tr[i+1]:null;renderPanel(true)},ok:()=>true})}
     for(const id in TD){const D=TD[id];if(D.at!==b.type)continue;const st=techState(0,id);if(st==='done'||st==='hidden')continue;
       cmds.push({label:D.name,cost:D.cost,tech:true,lock:st==='locked'?AGE_N[D.age]:st==='req'?'조건 부족':st==='queued'?'연구 중':null,
@@ -32,6 +33,8 @@ function commandsFor(){
     return cmds;
   }
   const cmds=[];
+  {const h=own.find(u=>u.kind==='unit'&&UD[u.type].hero);if(h){const S=UD[h.type].skill;
+    cmds.push({label:'기술: '+S.name,img:UD[h.type].img,cost:{},key:'F',tip:S.txt+` (다시 쓰기까지 ${S.cd}초)`,run:()=>useSkill(h),ok:()=>skillReady(h)})}}
   if(own.some(u=>u.type==='villager')){
     for(const t of BUILD_PAGES[buildPage]){const lock=BD[t].age>P.age;cmds.push({label:BD[t].name,cost:BD[t].cost,lock:lock?AGE_N[BD[t].age]:null,tip:BD[t].desc,run:()=>startPlace(t),ok:()=>!lock&&afford(0,BD[t].cost)})}
     const nav=(label,pg,tip)=>cmds.push({label,cost:{},nav:true,tip,run:()=>{buildPage=pg;renderPanel(true)},ok:()=>true});
@@ -68,7 +71,7 @@ function renderPanel(force){
   if(force||sig!==sigCache){
     sigCache=sig;curCmds=commandsFor();cmdsEl.innerHTML='';curBtns=[];
     curCmds.forEach((c,i)=>{const b=document.createElement('button');b.className='cmd'+(c.tech?' tech':'')+(c.nav?' nav':'')+(c.on?' on':'');if(c.on)b.setAttribute('aria-pressed','true');b.title=c.tip||'';
-      b.innerHTML=`<span class="k">${c.key||KEYS[i]||''}</span><span class="n">${c.label}</span><span class="c">${c.lock?`<span class="lock">${c.lock}</span>`:costHTML(c.cost)+(c.get?'<span class="get">→</span>'+costHTML(c.get):'')}</span>`;
+      b.innerHTML=`${c.img?`<img class="ci" src="art/heroes/${c.img}_icon.webp" alt="">`:''}<span class="k">${c.key||KEYS[i]||''}</span><span class="n">${c.label}</span><span class="c">${c.lock?`<span class="lock">${c.lock}</span>`:costHTML(c.cost)+(c.get?'<span class="get">→</span>'+costHTML(c.get):'')}</span>`;
       let lpT=0;b.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;b._sup=false;lpT=setTimeout(()=>{b._sup=true;toast(tt(c.label+' — '+(c.tip||'')))},450)});
       ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(lpT)));
       b.onclick=()=>{if(b._sup){b._sup=false;return}c.run();renderPanel(false)};cmdsEl.appendChild(b);curBtns.push(b)});
@@ -89,7 +92,8 @@ function renderPanel(force){
     const D=UD[e.type],a=armOf(e);const st={idle:'대기 중',move:'이동 중',amove:'공격 이동 중',attack:'전투 중',gather:'채집 중: '+(RN[e.gtype]||''),return:'자원 운반 중',build:'건설 중',enter:'주둔하러 가는 중',trade:'교역 중'}[e.state];
     const bon=D.bonus?Object.keys(D.bonus).map(k=>CLS_N[k]+' +'+D.bonus[k]).join(', '):'';
     const atk=D.noAtk?'없음':D.siege?`건물 ${D.siege}`:atkOf(e)+(D.at==='p'?' (원거리)':'');
-    info.innerHTML=tt(`<h3>${D.name}${own}</h3><div class="hpbar"><b style="width:${e.hp/e.maxHp*100}%"></b></div><div class="stats"><span>체력 <b>${Math.ceil(e.hp)}/${e.maxHp}</b></span><span>공격 <b>${atk}</b></span><span>방어 <b>${a[0]}/${a[1]}</b></span><span>사거리 <b>${D.at==='p'?rangeOf(e):'근접'}</b></span>${bon?`<span>추가 피해 <b>${bon}</b></span>`:''}${e.carry.n>0?`<span>운반 <b>${Math.floor(e.carry.n)} ${RN[e.carry.t]}</b></span>`:''}</div><div class="sub">${st} · ${D.desc}</div>`);return;
+    const hero=D.hero?`<img class="portrait" src="art/heroes/${D.img}.webp" alt="${D.name} 초상화">`:'';
+    info.innerHTML=tt(`${hero}<h3>${D.name}${D.hero?' <span class="herotag">영웅</span>':''}${own}</h3><div class="hpbar"><b style="width:${e.hp/e.maxHp*100}%"></b></div><div class="stats"><span>체력 <b>${Math.ceil(e.hp)}/${e.maxHp}</b></span><span>공격 <b>${atk}</b></span><span>방어 <b>${a[0]}/${a[1]}</b></span><span>사거리 <b>${D.at==='p'?rangeOf(e):'근접'}</b></span>${bon?`<span>추가 피해 <b>${bon}</b></span>`:''}${e.carry.n>0?`<span>운반 <b>${Math.floor(e.carry.n)} ${RN[e.carry.t]}</b></span>`:''}</div><div class="sub">${st} · ${D.desc}</div>`);if(D.hero)info.insertAdjacentHTML('beforeend',`<div class="sub">${D.bio}</div><div class="sub"><b>늘 켜진 효과</b> ${D.aura.txt} · <b>기술 「${D.skill.name}」</b> ${skillReady(e)?'준비됨 (F)':Math.ceil(e.skT-G.t)+'초 뒤'} — ${D.skill.txt}</div>`);return;
   }
   const D=BD[e.type];
   let extra='';
@@ -132,6 +136,7 @@ let guideHidden=null,guideSig='';
 function renderGuide(){
   const el=$('#guide');if(!G||!started||G.over){el.hidden=true;return}
   if(guideHidden===null){try{const v=localStorage.getItem('dawn.guideHidden');guideHidden=v===null?W<720:v==='1'}catch(e){guideHidden=W<720}}
+  if(RULES==='civ'){el.hidden=true;return}
   if(G.scn){el.hidden=false;el.style.top=(topH+10)+'px';renderScnGuide(el);return}
   G.guide=G.guide||0;
   while(G.guide<GUIDE.length-1&&GUIDE[G.guide].done()){toast('목표 달성: '+GUIDE[G.guide].t);play('research');G.guide++}

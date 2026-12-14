@@ -35,6 +35,7 @@ function aiThink(o){
   // age ups
   if(age===0&&vills.length>=DF.feudalAt&&techState(o,'feudal')==='ok'&&afford(o,TD.feudal.cost))queueItem(tc,'feudal');
   if(age===1&&DF.maxAge>=2&&vills.length>=DF.castleAt&&techState(o,'castle')==='ok'&&afford(o,TD.castle.cost))queueItem(tc,'castle');
+  const heroSave=aiHeroCall(o,tc,saving||agingUp);
   // unattended foundations
   for(const b of myB)if(b.built<1&&b.unr&&G.t-b.unr<3){const c=BD[b.type].cost;for(const k in c)P[k]+=c[k];b.dead=true;occupy(b,false)}
   for(const b of myB)if(!b.dead&&b.built<1&&!vills.some(v=>v.tgt===b)){const v=vills.find(v=>v.state!=='build');if(v)cmdBuild(v,b)}
@@ -46,12 +47,13 @@ function aiThink(o){
   else if(vills.length>=7&&!count('mill')&&P.wood>=100){const t=nearestRes('food',tcc.x,tcc.y,16*T,'berry');if(t)aiBuild('mill',t.tx+(tcx>t.tx?1.5:-1),t.ty+(tcy>t.ty?1.5:-1),null,vills)}
   else if(vills.length>=8&&!count('mine')&&P.wood>=100){const t=nearestRes('gold',tcc.x,tcc.y,20*T);if(t)aiBuild('mine',t.tx+(tcx>t.tx?2.5:-1.5),t.ty+(tcy>t.ty?2.5:-1.5),null,vills)}
   else if(vills.length>=DF.barAt&&count('barracks')<1&&P.wood>=150)aiBuild('barracks',tcx-6,tcy-6,null,vills);
+  else if(age>=1&&P.civ==='mongol'&&!count('stable')&&P.wood>=175)aiBuild('stable',tcx-7,tcy+2,null,vills);
   else if(age>=1&&!count('blacksmith')&&P.wood>=150)aiBuild('blacksmith',tcx+5,tcy-4,null,vills);
   else if(age>=1&&DF.stable&&!count('stable')&&P.wood>=175)aiBuild('stable',tcx-7,tcy+2,null,vills);
   else if(age>=1&&DF.stable&&count('blacksmith')&&!count('market')&&P.wood>=175)aiBuild('market',tcx+6,tcy+3,null,vills);
   else if(count('mine')&&count('mine')<3&&P.wood>=100&&(()=>{const g=nearestRes('gold',tcc.x,tcc.y,40*T);if(!g)return false;const d=nearestDrop(o,'gold',(g.tx+1)*T,(g.ty+1)*T);return!d||rectDist((g.tx+1)*T,(g.ty+1)*T,d)>7*T})()){const g=nearestRes('gold',tcc.x,tcc.y,40*T);aiBuild('mine',g.tx+(tcx>g.tx?2.5:-1.5),g.ty+(tcy>g.ty?2.5:-1.5),null,vills)}
   else if(count('lumber')&&count('lumber')<3&&P.wood>=100&&(()=>{const w=nearestRes('wood',tcc.x,tcc.y,40*T);if(!w)return false;const d=nearestDrop(o,'wood',(w.tx+.5)*T,(w.ty+.5)*T);return!d||rectDist((w.tx+.5)*T,(w.ty+.5)*T,d)>8*T})()){const w=nearestRes('wood',tcc.x,tcc.y,40*T);aiBuild('lumber',w.tx+(tcx>w.tx?2:-1),w.ty+(tcy>w.ty?2:-1),null,vills)}
-  else if(age>=1&&count('tower')<DF.towers&&afford(o,BD.tower.cost)&&!saving){const k=count('tower');aiBuild('tower',tcx+fx*(6+k*2)+fy*(k?4:-4),tcy+fy*(6+k*2)-fx*(k?4:-4),null,vills)}
+  else if(age>=1&&count('tower')<DF.towers+(P.civ==='korea'?1:0)&&afford(o,BD.tower.cost)&&!saving){const k=count('tower');aiBuild('tower',tcx+fx*(6+k*2)+fy*(k?4:-4),tcy+fy*(6+k*2)-fx*(k?4:-4),null,vills)}
   else if(age>=2&&!count('siege')&&P.wood>=200)aiBuild('siege',tcx-2,tcy-9,null,vills);
   else if(age>=2&&DF.stable&&count('siege')&&!count('castle')&&afford(o,BD.castle.cost))aiBuild('castle',tcx+fx*7+fy*5,tcy+fy*7-fx*5,null,vills);
   else if(vills.length>=DF.vills-2&&count('barracks')<DF.maxBar&&P.wood>=200&&!saving)aiBuild('barracks',tcx-3,tcy-8,null,vills);
@@ -69,7 +71,7 @@ function aiThink(o){
     if(!BD[b.type].train||b.type==='tc'||b.type==='market'||b.built<1||b.queue.length>=2)continue;
     const t=aiPickUnit(b);if(!t)continue;const c=UD[t].cost;
     const minDef=army.length<4,wantCastle=age>=2&&DF.stable&&!count('castle')&&count('siege')>0&&b.type!=='castle';
-    const reserve=saving&&!minDef?(age===0?400:700):wantVills?50:0,greserve=saving&&!minDef&&age===1?250:wantCastle&&!minDef?400:0,wreserve=wantCastle&&!minDef?400:0;
+    const reserve=heroSave&&!minDef?200:saving&&!minDef?(age===0?400:700):wantVills?50:0,greserve=heroSave&&!minDef?200:saving&&!minDef&&age===1?250:wantCastle&&!minDef?400:0,wreserve=wantCastle&&!minDef?400:0;
     if(afford(o,c)&&P.food-(c.food||0)>=reserve&&P.gold-(c.gold||0)>=greserve&&P.wood-(c.wood||0)>=wreserve)queueItem(b,t);
   }
   // idle villagers
@@ -92,6 +94,7 @@ function aiThink(o){
   const vis=aiSense(o,ai);
   const busy=new Set([ai.scoutId,...(ai.raid?ai.raid.ids:[]),...(ai.atk?ai.atk.ids:[]),...(ai.flank?ai.flank.ids:[])]);
   aiScout(o,ai,tcc);
+  aiHeroes(o,tc,tcc,vis);
   // defense: only against enemies we can see near our (or a nearby ally's) buildings
   let threat=null,td=14*T;
   const guard=G.blds.filter(b=>!b.dead&&ally(b.owner,o)&&(b.owner===o||rectDist(tcc.x,tcc.y,b)<30*T));
@@ -132,7 +135,7 @@ function aiSense(o,ai){
   // AI teammates share what they have found
   for(let a=1;a<G.np;a++)if(a!==o&&G.ais[a]&&G.ais[a].kb&&ally(a,o)&&!G.players[a].out)Object.assign(ai.kb,G.ais[a].kb);
   const vis=[],cnt={inf:0,arch:0,cav:0,siege:0};
-  for(const u of G.units){if(u.dead||u.gar||!foe(o,u.owner)||!sees(u.x/T,u.y/T,0))continue;vis.push(u);const c=UD[u.type].cls;if(c in cnt)cnt[c]++}
+  for(const u of G.units){if(u.dead||u.gar||!foe(o,u.owner)||(u.eff&&u.eff.hideT>G.t)||!sees(u.x/T,u.y/T,0))continue;vis.push(u);const c=UD[u.type].cls;if(c in cnt)cnt[c]++}
   for(const k in cnt)ai.seen[k]=Math.max(cnt[k],ai.seen[k]*0.98);
   return vis;
 }
@@ -243,8 +246,9 @@ function aiPickUnit(b){
   const sn=(G.ais[o]&&G.ais[o].seen)||{},pc={vil:0,inf:sn.inf||0,arch:sn.arch||0,cav:sn.cav||0,siege:sn.siege||0};
   const rams=G.units.filter(u=>u.owner===o&&u.type==='ram').length;
   const pdef=G.blds.filter(b=>foe(o,b.owner)&&!b.dead&&G.ais[o]&&G.ais[o].kb&&G.ais[o].kb[b.id]&&['tower','wall','gate','castle'].includes(b.type)).length/Math.max(1,G.np-1),trebs=G.units.filter(u=>u.owner===o&&u.type==='trebuchet').length;
-  const sc={longbow:1.2+pc.inf*0.8,trebuchet:pdef>=4?(trebs<2?2.5:0.1):0.15,militia:1+pc.inf*0.3+pc.siege*0.5,spearman:0.4+pc.cav*1.6,archer:1+pc.inf*0.9,scout:0.7+pc.arch*1.2+pc.siege*1.5,knight:1.3+pc.arch*0.8+pc.inf*0.4,ram:rams<2?3:0.1,horsearcher:1.4+pc.inf*0.7,skirm:0.5+pc.arch*1.5,shield:1+pc.arch*1.1,camel:0.6+pc.cav*1.6,javelin:0.9+pc.cav*1+pc.inf*0.3};
-  let tot=0;const w=opts.map(t=>{const v=sc[t]||1;tot+=v;return v});let r=Math.random()*tot;
+  const sc={longbow:1.2+pc.inf*0.8,trebuchet:pdef>=4?(trebs<2?2.5:0.1):0.15,militia:1+pc.inf*0.3+pc.siege*0.5,spearman:0.4+pc.cav*1.6,archer:1+pc.inf*0.9,scout:0.7+pc.arch*1.2+pc.siege*1.5,knight:1.3+pc.arch*0.8+pc.inf*0.4,ram:rams<2?3:0.1,horsearcher:1.4+pc.inf*0.7,skirm:0.5+pc.arch*1.5,shield:1+pc.arch*1.1,camel:0.6+pc.cav*1.6,javelin:0.9+pc.cav*1+pc.inf*0.3,cannon:1.2+pc.inf*0.4,gaema:1.6+pc.arch*1,hwacha:1.3+pc.inf*0.8+pc.arch*0.6,mangudai:1.6+pc.inf*0.6+pc.siege,keshik:1.6+pc.arch*0.7};
+  const cv=G.players[o].civ,fl=t=>{const c=UD[t].cls;return cv==='mongol'&&c==='cav'?2.2:cv==='korea'&&(c==='arch'||c==='siege')?1.5:1};
+  let tot=0;const w=opts.map(t=>{const v=(sc[t]||sc[lineBase(t)]||1)*fl(t);tot+=v;return v});let r=Math.random()*tot;
   for(let i=0;i<opts.length;i++){r-=w[i];if(r<=0)return opts[i]}
   return opts[0];
 }

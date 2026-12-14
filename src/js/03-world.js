@@ -12,7 +12,7 @@ function occupy(o,on){
 }
 function placeBld(type,owner,tx,ty,complete){
   const D=BD[type];
-  const mh=civIs(owner,'stone')&&type!=='farm'?Math.round(D.hp*1.25):D.hp;
+  const mh=Math.round(D.hp*(civIs(owner,'stone')&&type!=='farm'?1.25:1)*(civIs(owner,'korea')&&['wall','gate','tower','castle'].includes(type)?1.3:1));
   const b={kind:'bld',id:G.nid++,type,owner,tx,ty,w:D.w,h:D.h,maxHp:mh,hp:complete?mh:Math.max(1,mh*0.1),built:complete?1:0,queue:[],qt:0,rally:null,cd:0,food:type==='farm'?D.food+G.players[owner].m.farm:0,garrison:[]};
   occupy(b,true);G.blds.push(b);return b;
 }
@@ -127,6 +127,7 @@ const teamTag=o=>G&&G.team&&G.team[o]<100?TEAM_N[G.team[o]]:'';
 function newGame(opt){
   opt=Object.assign({diff:'normal',size:64,np:2,layout:'ring',teams:'ffa',mtype:'grass'},opt||{});
   if(typeof opt==='string')opt={diff:opt,size:64,np:2,layout:'ring',teams:'ffa'};
+  applyRules(opt.rules||'classic');
   const np=Math.max(2,Math.min(MAPS[opt.size].max,opt.np));setMap(opt.size);
   const seed=(Math.random()*1e9)|0,DF=DIFF[opt.diff];
   const aiDiff=Array.from({length:np},(_,i)=>(opt.diffs&&DIFF[opt.diffs[i]])?opt.diffs[i]:opt.diff);

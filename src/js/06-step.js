@@ -4,6 +4,7 @@ function step(dt){
   G.t+=dt;
   for(const u of G.units)if(!u.dead&&!u.gar)updUnit(u,dt);
   SEP_DT=dt;separate();
+  if(LINES)heroTick(dt);
   G.priceT-=dt;if(G.priceT<=0){G.priceT=10;for(const P of G.players)for(const r of ['food','wood'])P.price[r]+=Math.sign(100-P.price[r])}
   for(const b of G.blds)if(!b.dead)updBld(b,dt);
   for(const p of G.proj)p.t+=dt;G.proj=G.proj.filter(p=>p.t<p.d);

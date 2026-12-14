@@ -20,10 +20,15 @@ function capOf(o){let c=0;for(const b of G.blds)if(b.owner===o&&!b.dead&&b.built
 // ---------- stats with upgrades ----------
 const PM=()=>({matk:0,patk:0,prng:0,arm:{vil:[0,0],inf:[0,0],arch:[0,0],cav:[0,0],siege:[0,0],trade:[0,0]},vilHp:0,vilSpd:1,carry:0,gw:1,gg:1,farm:0});
 const mkPlayer=()=>({food:200,wood:200,gold:100,age:0,tech:new Set(),m:PM(),price:{food:100,wood:100}});
-function atkOf(u){const D=UD[u.type],m=G.players[u.owner].m;if(D.cls==='vil'||D.cls==='siege')return D.atk;return D.atk+(D.at==='p'?m.patk:m.matk)}
-function rangeOf(u){const D=UD[u.type];return D.at==='p'?D.range+G.players[u.owner].m.prng:D.range}
-function armOf(u){const D=UD[u.type],a=G.players[u.owner].m.arm[D.cls]||[0,0];return[D.arm[0]+a[0],D.arm[1]+a[1]]}
-function speedOf(u){const D=UD[u.type];let s=D.speed;if(D.cls==='vil')s*=G.players[u.owner].m.vilSpd;return u.gspd?Math.min(s,u.gspd):s}
+function atkOf(u){const D=UD[u.type],m=G.players[u.owner].m;if(D.cls==='vil'||D.cls==='siege')return D.atk+(u.buf&&u.buf.atk||0);const a=D.atk+(D.at==='p'?m.patk:m.matk)+(u.buf&&u.buf.atk||0);return u.eff&&u.eff.rushT>G.t?a*1.3:a}
+function rangeOf(u){const D=UD[u.type];return D.at==='p'?D.range+G.players[u.owner].m.prng+(u.buf&&u.buf.rng||0):D.range}
+function rateOf(u){const D=UD[u.type];return u.eff&&u.eff.rapidT>G.t?D.rate*0.5:D.rate}
+function armOf(u){const D=UD[u.type],a=G.players[u.owner].m.arm[D.cls]||[0,0],b=u.buf&&u.buf.arm||0;return[D.arm[0]+a[0]+b,D.arm[1]+a[1]+b]}
+function speedOf(u){const D=UD[u.type];let s=D.speed;if(D.cls==='vil')s*=G.players[u.owner].m.vilSpd;
+  if(D.cls==='cav'&&civIs(u.owner,'mongol'))s*=1.15;
+  if(u.buf&&u.buf.spd)s*=1+u.buf.spd;
+  if(u.eff){if(u.eff.rushT>G.t)s*=1.3;if(u.eff.slowT>G.t)s*=0.5}
+  return u.gspd?Math.min(s,u.gspd):s}
 function capOfU(u){return CAP+G.players[u.owner].m.carry}
 function calcDmg(src,tgt){
   if(src.kind==='bld'){const D=BD[src.type];return Math.max(1,D.atk.dmg+G.players[src.owner].m.patk+(civIs(src.owner,'stone')?1:0)-armOf(tgt)[1])}
@@ -42,8 +47,16 @@ function techState(o,id){
   if(D.req&&!D.req(o))return'req';
   return'ok';
 }
+// 문명의 시대: a new age turns each unit of an upgrade line into the next tier
+function upgradeLines(o,age){
+  const tier=t=>{const L=LINES[lineBase(t)];return L?L.at(Math.min(age,L.length-1))||t:t};let n=0;
+  for(const u of G.units){if(u.owner!==o||u.dead)continue;const nt=tier(u.type);if(nt!==u.type){const r=u.hp/u.maxHp;u.type=nt;u.maxHp=UD[nt].hp;u.hp=Math.max(1,Math.round(UD[nt].hp*r));n++}}
+  for(const b of G.blds)if(b.owner===o&&!b.dead)b.queue=b.queue.map(t=>UD[t]?tier(t):t);
+  if(o===0&&n)setTimeout(()=>toast(`병사 ${n}명이 새 무기를 받았습니다`),400);
+}
 function applyTech(o,id){
   const P=G.players[o],m=P.m,D=TD[id];P.tech.add(id);
+  if(D.ageUp&&LINES)upgradeLines(o,D.ageUp);
   if(D.ageUp){P.age=D.ageUp;P.ageT=P.ageT||[];P.ageT[P.age]=Math.round(G.t);if(o===0||G.np<=4)toast(o===0?AGE_N[P.age]+'에 들어섰습니다':nameOf(o)+'이 '+AGE_N[P.age]+'에 들어섰습니다',o!==0);if(o===0)play('ageup');if(o===0)sigCache='';return}
   if(id==='loom'){m.vilHp+=15;for(const u of G.units)if(u.owner===o&&u.type==='villager'){u.maxHp+=15;u.hp+=15}}
   else if(id==='wheelbarrow'){m.vilSpd=1.1;m.carry+=3}

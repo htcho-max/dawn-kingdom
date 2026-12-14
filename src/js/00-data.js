@@ -68,11 +68,18 @@ const CIV={
 const CIV_KEYS=Object.keys(CIV);
 const civOf=o=>G&&G.players[o]?CIV[G.players[o].civ]||null:null;
 const civIs=(o,k)=>!!G&&!!G.players[o]&&G.players[o].civ===k;
-function civDesc(k){const c=CIV[k];return c?`${c.bon.join(' · ')} · 고유 유닛 ${UD[c.uu].name}(${BD[c.uuAt].name})`:''}
-function trainOf(b){const L=BD[b.type].train||[],c=civOf(b.owner);return c&&c.uuAt===b.type?L.concat(c.uu):L}
+function civDesc(k){const c=CIV[k];if(!c)return'';const uu=[c.uu,c.uu2].filter(Boolean).map(u=>`${UD[u].name}(${BD[c.uu===u?c.uuAt:c.uu2At].name})`).join(', ');return`${c.bon.join(' · ')} · 고유 유닛 ${uu}`+(c.heroes?` · 영웅 ${c.heroes.map(h=>UD[h].name).join(', ')}`:'')}
+function trainOf(b){
+  let L=BD[b.type].train||[];const c=civOf(b.owner);
+  if(LINES){const age=G.players[b.owner].age;L=L.map(t=>LINES[t]?LINES[t].at(Math.min(age,LINES[t].length-1)):t).filter(Boolean)}
+  if(c&&c.uuAt===b.type)L=L.concat(c.uu);
+  if(c&&c.uu2&&c.uu2At===b.type)L=L.concat(c.uu2);
+  if(c&&c.heroes&&b.type==='tc')L=L.concat(c.heroes);
+  return L;
+}
 // Bonuses that live in the player's modifier block (saved with the game).
 function applyCivStart(o){const P=G.players[o],m=P.m;
-  if(P.civ==='bow'){m.prng+=1;m.gw*=1.15}
+  if(P.civ==='bow'||P.civ==='korea'){m.prng+=1;if(P.civ==='bow')m.gw*=1.15}
   else if(P.civ==='trade')m.gg*=1.2;
   else if(P.civ==='farm')m.farm+=100;}
 const BUILD_PAGES=[['house','farm','lumber','mill','mine','market','tc'],['barracks','blacksmith','stable','siege'],['tower','wall','gate','castle']];
