@@ -82,13 +82,13 @@ function renderPanel(force){
   const info=$('#info-main');
   renderQueue(sel.length===1?e0:null);
   if(!sel.length&&scnDef()){const m=scnDef();info.innerHTML=tt(`<h3>임무 ${SCN_BY[m.id]+1} · ${m.name}</h3><div class="sub">${m.brief}</div>${civOf(0)?`<div class="sub civline"><b>${civOf(0).name}</b> · ${civDesc(G.players[0].civ)}</div>`:''}`);return}
-  if(!sel.length){info.innerHTML=tt(`<h3>새벽의 왕국</h3><div class="sub">일꾼을 선택하고 나무·열매·금광을 우클릭해 자원을 모으세요. 드래그로 여러 유닛을 고르고, 적을 우클릭하면 공격합니다.</div><div class="stats"><span>지형 <b>${(MTYPES[G.mtype]||MTYPES.grass).name}</b></span><span>시대 <b>${AGE_N[P.age]}</b></span><span>목표 <b>${G.team.some((t,o)=>o&&ally(0,o))?'상대 팀':'다른 부족'} 마을회관 모두 파괴</b></span></div><div class="roster">${G.players.map((q,o)=>`<span class="chip${q.out?' out':''}"><i class="dot" style="background:${OWN[o].c}"></i>${nameOf(o)}${teamTag(o)?' · '+teamTag(o):''}${o?' · '+DIFF[G.aiDiff[o]].name:''} · ${q.out?'멸망':AGE_N[q.age].replace(' 시대','')}</span>`).join('')}</div>`);return}
+  if(!sel.length){info.innerHTML=tt(`<h3>새벽의 왕국</h3><div class="sub">일꾼을 선택하고 나무·열매·금광을 우클릭해 자원을 모으세요. 드래그로 여러 유닛을 고르고, 적을 우클릭하면 공격합니다.</div><div class="stats"><span>지형 <b>${(MTYPES[G.mtype]||MTYPES.grass).name}</b></span><span>시대 <b>${AGE_N[P.age]}</b></span><span>목표 <b>${G.dip?'정복'+(G.opt.wonderWin!==false?' 또는 불가사의':'')+' · 외교(D)':(G.team.some((t,o)=>o&&ally(0,o))?'상대 팀':'다른 부족')+' 마을회관 모두 파괴'}</b></span></div><div class="roster">${G.players.map((q,o)=>`<span class="chip${q.out?' out':''}"><i class="dot" style="background:${OWN[o].c}"></i>${nameOf(o)}${teamTag(o)?' · '+teamTag(o):''}${o?' · '+DIFF[G.aiDiff[o]].name:''} · ${q.out?'멸망':AGE_N[q.age].replace(' 시대','')}</span>`).join('')}</div>`);return}
   const e=e0;
   if(sel.length>1){
     const g={};for(const u of sel)g[u.type]=(g[u.type]||0)+1;
     info.innerHTML=tt(`<h3>${sel.length}개 ${sel[0].kind==='unit'?'유닛':'건물'}</h3><div class="groups">${Object.keys(g).map(k=>`<span class="chip">${(UD[k]||BD[k]).name} × ${g[k]}</span>`).join('')}</div><div class="sub">우클릭으로 이동, 적을 우클릭하면 공격, A를 누르고 클릭하면 공격 이동합니다.</div>`);return;
   }
-  const own=e.owner===0||e.owner===undefined?'':` <span class="sub"><i class="dot" style="background:${OWN[e.owner].c}"></i>${nameOf(e.owner)}${civOf(e.owner)?' · '+civOf(e.owner).name:''}${ally(0,e.owner)?' · 동맹':teamTag(e.owner)?' · '+teamTag(e.owner):''}</span>`;
+  const own=e.owner===0||e.owner===undefined?'':` <span class="sub"><i class="dot" style="background:${OWN[e.owner].c}"></i>${nameOf(e.owner)}${civOf(e.owner)?' · '+civOf(e.owner).name:''}${G.dip?' · '+DST_N[G.dip.st[0][e.owner]]:ally(0,e.owner)?' · 동맹':teamTag(e.owner)?' · '+teamTag(e.owner):''}</span>`;
   if(e.kind==='res'){info.innerHTML=tt(`<h3>${SUBN[e.sub]}</h3><div class="stats"><span>${RN[e.rt]} <b>${Math.ceil(e.amount)}</b> 남음</span></div><div class="sub">일꾼을 선택한 뒤 우클릭하면 채집합니다.</div>`);return}
   if(e.kind==='unit'){
     const D=UD[e.type],a=armOf(e);const st={idle:'대기 중',move:'이동 중',amove:'공격 이동 중',attack:'전투 중',gather:'채집 중: '+(RN[e.gtype]||''),return:'자원 운반 중',build:'건설 중',enter:'주둔하러 가는 중',trade:'교역 중'}[e.state];
@@ -112,7 +112,7 @@ function renderTop(){
   const pop=popOf(0),cap=capOf(0);$('#r-pop b').textContent=pop+'/'+cap;$('#r-pop').classList.toggle('warn',pop>=cap);
   $('#clock').textContent=fmtT(G.t);
   const idle=G.units.filter(u=>u.owner===0&&u.type==='villager'&&u.state==='idle').length;$('#idle-n').textContent=idle;$('#b-idle').classList.toggle('alert',idle>0&&G.t>20);
-  renderGuide();if(touchUI)syncTbar();
+  renderGuide();if(touchUI)syncTbar();dipRender(false);
   let at=AGE_N[P.age];
   for(const b of G.blds)if(b.owner===0&&b.queue[0]&&TD[b.queue[0]]&&TD[b.queue[0]].ageUp){at+=' → '+TD[b.queue[0]].name+' '+Math.floor(b.qt/TD[b.queue[0]].time*100)+'%';break}
   $('#age').textContent=at;

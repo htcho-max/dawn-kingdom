@@ -10,8 +10,9 @@ const OWN=[
   {c:'#e5782e',d:'#904615',l:'#f6c49f',roof:'#cc6725',name:'주황 부족',rgb:[245,140,60]},
   {c:'#d65aa0',d:'#86305f',l:'#f1b6d6',roof:'#bf4d8d',name:'분홍 부족',rgb:[235,115,180]},
 ];
-const ally=(a,b)=>a===b||(!!G&&!!G.team&&G.team[a]!==undefined&&G.team[a]===G.team[b]);
-const foe=(a,b)=>a!==undefined&&b!==undefined&&!ally(a,b);
+// with diplomacy (문명의 시대) allies and enemies come from the relation table; otherwise from fixed teams
+const ally=(a,b)=>a===b||(!!G&&(G.dip?a!==undefined&&b!==undefined&&G.dip.st[a][b]==='ally':!!G.team&&G.team[a]!==undefined&&G.team[a]===G.team[b]));
+const foe=(a,b)=>a!==undefined&&b!==undefined&&!ally(a,b)&&(!G||!G.dip||G.dip.st[a][b]==='war');
 const nameOf=o=>o===0?'나':OWN[o].name;
 const MAPS={64:{name:'작은 땅',max:4},96:{name:'넓은 땅',max:6},128:{name:'광대한 땅',max:8}};
 const MTYPES={

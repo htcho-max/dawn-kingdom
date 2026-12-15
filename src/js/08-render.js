@@ -420,7 +420,7 @@ function render(){
   // selection markers under objects
   const selSet=new Set(sel);
   for(const s of selSet){
-    const col=s.owner===0||s.owner===undefined?'#f4ecd4':ally(0,s.owner)?'#9fe39a':'#ff8a7a';
+    const col=s.owner===0||s.owner===undefined?'#f4ecd4':ally(0,s.owner)?'#9fe39a':foe(0,s.owner)?'#ff8a7a':'#f2d36b';
     if(s.kind==='unit'){const p=isoW(s.x,s.y),k=RAD[UD[s.type].cls]/6;ctx.strokeStyle=col;ctx.lineWidth=1.5;ell(p.x,p.y,9*k,4.5*k);ctx.stroke()}
     else{const a=isoT(s.tx,s.ty),P=(u,v)=>[a.x+32*(u-v),a.y+16*(u+v)];ctx.setLineDash([5,4]);poly(ctx,[P(-0.1,-0.1),P(s.w+0.1,-0.1),P(s.w+0.1,s.h+0.1),P(-0.1,s.h+0.1)],null,col,1.5);ctx.setLineDash([])}
   }

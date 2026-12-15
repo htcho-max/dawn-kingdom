@@ -103,7 +103,7 @@ function command(p,target){
   }
   let units=own.filter(e=>e.kind==='unit');
   play('cmd');
-  if(t&&t.kind==='bld'&&t.owner===0&&t.built>=1&&t.type==='market'){
+  if(t&&t.kind==='bld'&&(t.owner===0||G.dip&&!foe(0,t.owner)&&own.some(e=>e.type==='cart'))&&t.built>=1&&t.type==='market'){
     const carts=units.filter(u=>u.type==='cart');
     if(carts.length){let ok=0;for(const u of carts)if(cmdTrade(u,t))ok++;if(ok){const c=center(t);G.mark={x:c.x,y:c.y,t:0.5,c:'#f0c84a'};toast('교역로를 정했습니다. 한 번 오갈 때마다 금 '+tradeGold(center(carts[0].ta),center(t)))}units=units.filter(u=>u.type!=='cart');if(!units.length)return}
   }
@@ -111,6 +111,7 @@ function command(p,target){
     const g=[];for(const u of units)if((u.type!=='villager'||t.type==='tower')&&canGar(u,t)){cmdGarrison(u,t);g.push(u)}
     if(g.length){const c=center(t);G.mark={x:c.x,y:c.y,t:0.5,c:'#9fe39a'};units=units.filter(u=>!g.includes(u));if(!units.length)return}
   }
+  if(t&&t.kind!=='res'&&G.dip&&t.owner!==0&&!foe(0,t.owner)&&units.some(u=>u.type!=='villager'))toast(`${jo(dipName(t.owner),'과','와')}는 ${ally(0,t.owner)?'동맹':'평화'} 중입니다. 공격하려면 외교 창(D)에서 전쟁을 선포하세요`);
   if(t&&t.kind!=='res'&&foe(0,t.owner)){units.forEach(u=>cmdAttack(u,t));G.mark={x:w.x,y:w.y,t:0.5,c:'#ff6b5c'};return}
   const vill=units.filter(u=>u.type==='villager'),mil=units.filter(u=>u.type!=='villager');
   let rest=units;
@@ -272,6 +273,7 @@ window.addEventListener('keydown',e=>{
   if(e.key==='f'||e.key==='F'||e.key==='ㄹ'){const h=sel.find(u=>u.owner===0&&u.kind==='unit'&&UD[u.type].hero);if(h){useSkill(h);renderPanel(true)}return}
   if(e.key==='g'||e.key==='G'||e.key==='ㅎ'){startGarrison();return}
   if(e.key==='b'||e.key==='B'||e.key==='ㅠ'){ringBell(0);return}
+  if((e.key==='d'||e.key==='D'||e.key==='ㅇ')&&G.dip){dipToggle();return}
   const map={'ㅂ':'Q','ㅈ':'W','ㄷ':'E','ㄱ':'R','ㅅ':'T','ㅛ':'Y','ㅕ':'U','ㅑ':'I','ㅐ':'O'};
   const k=(map[e.key]||e.key).toUpperCase();const i=KEYS.indexOf(k);
   if(i>=0&&curCmds[i]&&!curBtns[i].disabled){curCmds[i].run();renderPanel(false)}
@@ -282,6 +284,7 @@ function selectIdle(){const idle=G.units.filter(u=>u.owner===0&&u.type==='villag
 $('#b-idle').onclick=()=>{if(G&&started)selectIdle()};
 $('#b-army').onclick=()=>{if(!G||!started)return;const a=G.units.filter(u=>u.owner===0&&u.type!=='villager');if(!a.length){toast('군대가 없습니다. 병영에서 훈련하세요');return}selectArr(a)};
 $('#b-pause').onclick=()=>togglePause();
+$('#b-dip').onclick=()=>{if(G&&started&&G.dip)dipToggle()};
 $('#b-snd').onclick=()=>{audioInit();SFX.on=!SFX.on;sfxApply();sfxSave();if(SFX.on)play('cmd')};
 window.addEventListener('pointerdown',()=>{if(SFX.ac&&SFX.ac.state==='suspended')SFX.ac.resume().catch(()=>{})},{capture:true});
 $('#b-zin').onclick=()=>{if(G)setZoom(Z*1.2)};

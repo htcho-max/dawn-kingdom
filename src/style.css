@@ -245,3 +245,36 @@ body.touch .qi{padding:6px 10px;font-size:13px}
 #wbar span{background:rgba(22,28,41,.92);border:1px solid var(--brass-dim);border-radius:999px;padding:4px 12px;font-size:12px;display:flex;align-items:center;gap:6px}
 #wbar span.foe{border-color:#e45b4f}
 #wbar b{font-family:var(--f-num);color:var(--brass)}
+/* 문명의 시대: diplomacy window */
+.tb.war{border-color:var(--bad);color:#ffb3aa}
+#dip-n:empty{display:none}
+#dipwin{box-sizing:border-box;position:absolute;top:52px;right:max(16px, env(safe-area-inset-right, 0px));z-index:7;width:min(440px,calc(100% - 32px));max-height:calc(100% - 230px);overflow:auto;
+  background:rgba(22,28,41,.97);border:1px solid var(--brass-dim);border-radius:10px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:13px;user-select:none}
+#dipwin[hidden]{display:none}
+#dipwin .dtop{display:flex;align-items:center;gap:10px}
+#dipwin h3{font-family:var(--f-display);color:var(--brass);margin:0;font-size:18px}
+#dipwin .dtop .sub{flex:1}
+#dipwin .sub{color:var(--muted);font-size:12px;margin:6px 0 4px}
+#dipwin .dr{border-top:1px solid var(--line);padding:10px 0 8px;display:flex;flex-direction:column;gap:6px}
+#dipwin .dr.out{color:var(--muted);flex-direction:row;align-items:center;gap:6px}
+#dipwin .dh{display:flex;align-items:center;gap:10px}
+#dipwin .dh img{width:36px;height:36px;object-fit:contain}
+#dipwin .dh>div{flex:1;display:flex;flex-direction:column}
+#dipwin .dh small{color:var(--muted)}
+#dipwin .ds{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+#dipwin .ds.war{border-color:var(--bad);color:#ffb3aa}
+#dipwin .ds.ally{border-color:var(--good);color:#bfe9bc}
+#dipwin .rel{display:flex;align-items:center;gap:8px}
+#dipwin .face{font-size:18px;width:22px;text-align:center}
+#dipwin .bar{position:relative;flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#e45b4f,#e3934f 25%,#d3c36b 50%,#a6d36b 75%,#6fc26b)}
+#dipwin .bar i{position:absolute;top:-4px;width:6px;height:16px;margin-left:-3px;border-radius:3px;border:2px solid #10141c}
+#dipwin .rn{font-family:var(--f-num);font-size:12px;min-width:68px;text-align:right}
+#dipwin .why{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted)}
+#dipwin .why .neg{color:#f0a196}#dipwin .why .pos{color:#a8dba4}#dipwin .why .war{color:#ffb3aa}#dipwin .why .ally{color:#bfe9bc}
+#dipwin .acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#dipwin .acts .offer{color:var(--brass);font-weight:600;width:100%}
+#dipwin .tb.bad{border-color:var(--bad)}
+#dipwin .dlog{margin:8px 0 2px;font-size:12px;display:flex;flex-direction:column;gap:2px}
+#dipwin .dlog b{color:var(--brass);font-weight:600}
+#dipwin .dlog span{font-family:var(--f-num);color:var(--muted);margin-right:4px}
+#dipwin .dlog .neg{color:#f0a196}

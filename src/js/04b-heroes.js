@@ -106,7 +106,7 @@ function wonderTick(dt){
       if(c==='japan'){const b=u.buf||(u.buf={});b.arm=Math.max(b.arm||0,2)}else if(u.hp<u.maxHp)u.hp=Math.min(u.maxHp,u.hp+1)}
     if(G.opt.wonderWin!==false&&G.t-w.wT>=WONDER_HOLD&&!G.over){
       const n=WONDER_NAME[(civOf(w.owner)||{}).wonder]||'불가사의';
-      if(ally(0,w.owner))endGame(true);else endGame(false,`${nameOf(w.owner)}이 ${jo(n,'을','를')} ${WONDER_HOLD/60}분 동안 지켜 냈습니다.`);return}
+      if(w.owner===0||ally(0,w.owner)&&(!G.dip||G.dip.coop))endGame(true);else endGame(false,`${nameOf(w.owner)}이 ${jo(n,'을','를')} ${WONDER_HOLD/60}분 동안 지켜 냈습니다.`);return}
   }
   renderWonderBar(ws);
 }

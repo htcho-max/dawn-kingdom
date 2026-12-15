@@ -104,7 +104,7 @@ function aiThink(o){
   for(const e of vis){for(const b of guard){const d=rectDist(e.x,e.y,b)-(b.owner===o?0:4*T);if(d<td){td=d;threat=e}}}
   if(threat){for(const a of army){if(UD[a.type].onlyBld||a.id===ai.scoutId||(ai.raid&&ai.raid.ids.includes(a.id)))continue;if(a.state==='attack'&&a.tgt&&!a.tgt.dead&&a.tgt.kind==='unit')continue;if(a.state==='amove'&&Math.hypot(a.x-tcc.x,a.y-tcc.y)>20*T)continue;cmdAttack(a,threat)}}
   // town bell when outmatched at home
-  {let near=0;for(const e of G.units){if(e.dead||e.gar||ally(e.owner,o)||UD[e.type].cls==='vil')continue;if(Math.hypot(e.x-tcc.x,e.y-tcc.y)<11*T)near++}
+  {let near=0;for(const e of G.units){if(e.dead||e.gar||!foe(e.owner,o)||UD[e.type].cls==='vil')continue;if(Math.hypot(e.x-tcc.x,e.y-tcc.y)<11*T)near++}
    const def=army.filter(a=>Math.hypot(a.x-tcc.x,a.y-tcc.y)<14*T).length;
    if(near>=3&&near>def+1&&!ai.bell){ringBell(o);ai.bell=G.t}
    else if(ai.bell&&near===0&&G.t-ai.bell>8){allClear(o);ai.bell=0}}
@@ -115,15 +115,27 @@ function aiThink(o){
     else if(P.food>900&&P.gold<350)trade(o,'food',false);
     else if(P.gold>600&&P.wood<100&&P.price.wood<200)trade(o,'wood',true);
   }
+  if(G.dip)aiTradeCarts(o,mine,myB,saving);
   aiRaid(o,ai,DF,army,vis,tcc,busy);
   aiWatchAttack(o,ai,vis,tcc);
   // waves
   const home=army.filter(a=>(a.state==='idle'||a.state==='move')&&!busy.has(a.id));
-  const join=ai.join&&G.t-ai.join.t<60?G.blds.find(b=>b.id===ai.join.id&&!b.dead):null;
+  const join=ai.join&&G.t-ai.join.t<60?G.blds.find(b=>b.id===ai.join.id&&!b.dead&&foe(o,b.owner)):null;
   if(!join)ai.join=null;
-  if(!ai.atk&&!ai.noWave&&((G.t>=ai.waveAt&&home.length>=ai.wave)||(join&&home.length>=Math.max(4,Math.ceil(ai.wave*0.6))))){
-    if(aiLaunch(o,ai,DF,home,tcc,join)){ai.waves++;ai.wave=Math.min(30,ai.wave+2);ai.waveAt=G.t+DF.interval;ai.join=null}
+  const atWar=!G.dip||G.players.some((Q,p)=>p!==o&&!Q.out&&G.dip.st[o][p]==='war');
+  if(!ai.atk&&!ai.noWave&&atWar&&((G.t>=ai.waveAt&&home.length>=ai.wave)||(join&&home.length>=Math.max(4,Math.ceil(ai.wave*0.6))))){
+    if(aiLaunch(o,ai,DF,home,tcc,join)){ai.waves++;ai.wave=Math.min(30,ai.wave+2);ai.waveAt=G.t+DF.interval*(G.dip?1.3-0.6*G.dip.mood[o]:1);ai.join=null}
   }
+}
+// ---- diplomacy: trade carts to friendly markets ----
+function aiTradeCarts(o,mine,myB,saving){
+  const mk=myB.find(b=>b.type==='market'&&b.built>=1);if(!mk)return;
+  const carts=mine.filter(u=>u.type==='cart'),want=G.players[o].age>=2?3:2,D=G.dip;
+  if(carts.length+mk.queue.filter(q=>q==='cart').length<want&&!saving&&mk.queue.length===0&&afford(o,UD.cart.cost)&&G.players[o].food>=250)queueItem(mk,'cart');
+  for(const c of carts){if(c.state!=='idle')continue;let best=null,bs=-1e9;
+    for(const b of G.blds){if(b.dead||b.type!=='market'||b.built<1||b.owner===o||D.st[o][b.owner]==='war'||D.rel[o][b.owner]<-10)continue;
+      const d=rectDist(center(mk).x,center(mk).y,b)/T;if(d<12)continue;const sc=D.rel[o][b.owner]-d*0.3;if(sc>bs){bs=sc;best=b}}
+    if(best)cmdTrade(c,best)}
 }
 // ---- senses: an AI only knows enemy buildings and units its own units/buildings have seen ----
 function aiSense(o,ai){
@@ -133,7 +145,7 @@ function aiSense(o,ai){
   for(const b of G.blds)if(b.owner===o&&!b.dead)eyes.push(b.tx+b.w/2,b.ty+b.h/2,BD[b.type].los+b.w/2);
   const sees=(x,y,pad)=>{for(let i=0;i<eyes.length;i+=3){const dx=eyes[i]-x,dy=eyes[i+1]-y,r=eyes[i+2]+pad;if(dx*dx+dy*dy<=r*r)return true}return false};
   const alive=new Set();
-  for(const b of G.blds){if(b.dead)continue;alive.add(b.id);if(foe(o,b.owner)&&!ai.kb[b.id]&&sees(b.tx+b.w/2,b.ty+b.h/2,b.w/2))ai.kb[b.id]=1}
+  for(const b of G.blds){if(b.dead)continue;alive.add(b.id);if(!ally(o,b.owner)&&!ai.kb[b.id]&&sees(b.tx+b.w/2,b.ty+b.h/2,b.w/2))ai.kb[b.id]=1}
   for(const id in ai.kb)if(!alive.has(+id))delete ai.kb[id];
   // AI teammates share what they have found
   for(let a=1;a<G.np;a++)if(a!==o&&G.ais[a]&&G.ais[a].kb&&ally(a,o)&&!G.players[a].out)Object.assign(ai.kb,G.ais[a].kb);
@@ -149,7 +161,7 @@ function aiScout(o,ai,tcc){
   if(ai.scoutId===undefined){const s=G.units.find(u=>u.owner===o&&u.type==='scout'&&!u.dead);ai.scoutId=s?s.id:null}
   ai.vis=ai.vis||[];
   let s=ai.scoutId?G.units.find(u=>u.id===ai.scoutId&&!u.dead):null;
-  const enemies=new Set(G.players.map((P,i)=>i).filter(i=>!G.players[i].out&&foe(o,i)));
+  const enemies=new Set(G.players.map((P,i)=>i).filter(i=>!G.players[i].out&&!ally(o,i)));
   const knownTc=new Set(aiKnown(o,ai).filter(b=>b.type==='tc').map(b=>b.owner));
   const allFound=[...enemies].every(i=>knownTc.has(i));
   if(!s){ai.scoutId=null;

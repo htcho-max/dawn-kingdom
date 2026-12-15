@@ -81,6 +81,7 @@ function damage(o,dmg,src){
 function kill(o,src){
   o.dead=true;
   if(src&&src.owner!==undefined)G.stats[src.owner].kills++;
+  if(G.dip&&src)dipKill(o,src.owner);
   if(o.kind==='unit'&&UD[o.type].hero)heroDown(o);
   if(G.scn)scnKill(o,src);
   if(o.owner!==undefined)G.stats[o.owner].lost++;
@@ -108,8 +109,8 @@ function bonusOf(src,tgt){const D=UD[src.type];return D&&D.bonus&&tgt.kind==='un
 const leashOf=u=>u.stance==='def'?4*T:10*T;
 function acquire(u,incB){
   const D=UD[u.type],los=(D.los+(D.at==='p'?G.players[u.owner].m.prng:0))*T;let best=null,bd=los;
-  if(!D.onlyBld)for(const e of G.units){if(e.dead||e.gar||ally(e.owner,u.owner)||(e.eff&&e.eff.hideT>G.t))continue;const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<bd){bd=d;best=e}}
-  if(!best&&(incB||D.onlyBld&&u.aggr))for(const b of G.blds){if(b.dead||ally(b.owner,u.owner))continue;const d=rectDist(u.x,u.y,b);if(d<bd){bd=d;best=b}}
+  if(!D.onlyBld)for(const e of G.units){if(e.dead||e.gar||!foe(e.owner,u.owner)||(e.eff&&e.eff.hideT>G.t))continue;const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<bd){bd=d;best=e}}
+  if(!best&&(incB||D.onlyBld&&u.aggr))for(const b of G.blds){if(b.dead||!foe(b.owner,u.owner))continue;const d=rectDist(u.x,u.y,b);if(d<bd){bd=d;best=b}}
   return best;
 }
 
@@ -157,7 +158,7 @@ function updUnit(u,dt){
       if(!follow(u,dt)){
         let blk=null;
         if(u.dest&&!D.noAtk&&Math.hypot(u.x-u.dest.x,u.y-u.dest.y)>4*T){let bd=7*T;
-          for(const b of G.blds){if(b.dead||ally(b.owner,u.owner))continue;const d=rectDist(u.x,u.y,b)-(b.type==='wall'||b.type==='gate'?T:0);if(d<bd){bd=d;blk=b}}}
+          for(const b of G.blds){if(b.dead||!foe(b.owner,u.owner))continue;const d=rectDist(u.x,u.y,b)-(b.type==='wall'||b.type==='gate'?T:0);if(d<bd){bd=d;blk=b}}}
         if(blk){const d=u.dest;u.path=[];u.tgt=blk;u.state='attack';u.resume=d;u.gspd=0}
         else{u.state='idle';u.aggr=true;u.gspd=0}
       }
@@ -176,12 +177,13 @@ function updUnit(u,dt){
       break;}
     case 'trade':{
       let A=u.ta;const B=u.tb;
-      if(!B||B.dead||B.built<1){resetU(u);u.state='idle';break}
+      if(!B||B.dead||B.built<1||foe(u.owner,B.owner)||(A&&!A.dead&&foe(u.owner,A.owner))){resetU(u);u.state='idle';break}
       if(!A||A.dead){A=u.ta=otherMarket(u.owner,B,u.x,u.y);if(!A){resetU(u);u.state='idle';break}}
       const r=approach(u,B,T,dt);
       if(r===-1){resetU(u);u.state='idle';break}
       if(r===1){const ca=center(A),cb=center(B),g=Math.round(tradeGold(ca,cb)*(civIs(u.owner,'trade')?1.4:1));
         G.players[u.owner].gold+=g;G.stats[u.owner].gathered+=g;
+        const fo=A.owner!==u.owner?A.owner:B.owner!==u.owner?B.owner:undefined;if(fo!==undefined&&G.dip){G.players[fo].gold+=Math.round(g*0.3);dipTrade(u.owner,fo)}
         if(u.owner===0){G.fx.push({x:u.x,y:u.y,z:34,vz:18,txt:'+'+g,c:RCOL.gold,t:1.3});play('coin',u.x,u.y)}
         u.ta=B;u.tb=A;u.path=[];u.stuck=0;u.work=false}
       break;}
@@ -303,7 +305,7 @@ function updBld(b,dt){
     b.cd-=dt;
     if(b.cd<=0){
       const c=center(b),rng2=(D.atk.range+G.players[b.owner].m.prng)*T,tg=[];
-      for(const e of G.units){if(e.dead||e.gar||ally(e.owner,b.owner)||(e.eff&&e.eff.hideT>G.t))continue;const d=Math.hypot(e.x-c.x,e.y-c.y);if(d<rng2)tg.push([d,e])}
+      for(const e of G.units){if(e.dead||e.gar||!foe(e.owner,b.owner)||(e.eff&&e.eff.hideT>G.t))continue;const d=Math.hypot(e.x-c.x,e.y-c.y);if(d<rng2)tg.push([d,e])}
       if(tg.length){tg.sort((a,b2)=>a[0]-b2[0]);b.cd=D.atk.rate;
         const n=(D.atk.n||1)+b.garrison.length,k=Math.min(3,tg.length);
         if(b.owner===0||visibleTo0(b))play('arrow',c.x,c.y);

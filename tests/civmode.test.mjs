@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 import { openGame, pageUrl } from './helpers.mjs';
 
 const civGame = (ev, civs = ['korea', 'mongol'], size = 64) => ev(([civs, size]) => {
-  __rts.newGame({ rules: 'civ', np: civs.length, size, diff: 'normal', civs, teamList: civs.map(() => 'solo') });
+  __rts.newGame({ rules: 'civ', np: civs.length, size, diff: 'normal', civs, teamList: civs.map(() => 'solo'), dip: 'off' });
   return __rts.G.players.map((P) => P.civ);
 }, [civs, size]);
 
@@ -133,7 +133,7 @@ test('all seven civilizations: unique units train, the 근대 tier arrives', { t
     const r = await g.ev(() => {
       const R = __rts, out = {};
       for (const civ of ['korea', 'mongol', 'china', 'japan', 'egypt', 'greece', 'israel']) {
-        R.newGame({ rules: 'civ', np: 2, size: 64, civs: [civ, 'korea'] }); const G = R.G, P = G.players[0], s = G.starts[0];
+        R.newGame({ rules: 'civ', np: 2, size: 64, civs: [civ, 'korea'], dip: 'off' }); const G = R.G, P = G.players[0], s = G.starts[0];
         P.food = P.wood = P.gold = 20000;
         const C = R.civ(civ);
         for (let i = 0; i < 3; i++) R.place('house', 0, (s.x | 0) - 6 + i * 2, (s.y | 0) - 7);
@@ -161,7 +161,7 @@ test('wonder: standing five minutes wins; the ger folds and unfolds', { timeout:
   try {
     const r = await g.ev(() => {
       const R = __rts;
-      R.newGame({ rules: 'civ', np: 2, size: 64, civs: ['mongol', 'egypt'], wonderWin: true });
+      R.newGame({ rules: 'civ', np: 2, size: 64, civs: ['mongol', 'egypt'], wonderWin: true, dip: 'off' });
       const G = R.G, s = G.starts[0];
       G.ais[1].noWave = true;
       const tc = G.blds.find((b) => b.owner === 0 && b.type === 'tc');
@@ -185,7 +185,7 @@ test('hero skills: diplomacy, sling, trumpets of Jericho, Thermopylae', async ()
   const g = await openGame();
   try {
     const r = await g.ev(() => {
-      const R = __rts; R.newGame({ rules: 'civ', np: 2, size: 64, civs: ['egypt', 'israel'] }); const G = R.G, s = G.starts[0];
+      const R = __rts; R.newGame({ rules: 'civ', np: 2, size: 64, civs: ['egypt', 'israel'], dip: 'off' }); const G = R.G, s = G.starts[0];
       const at = (t, o, dx, dy) => R.spawn(t, o, s.x + dx, s.y + dy);
       const cleo = at('hero_cleo', 0, 4, 4), foe1 = at('pikeman', 1, 6, 4); R.useSkill(cleo);
       cleo.dead = true; R.step(0.1);
@@ -202,17 +202,120 @@ test('hero skills: diplomacy, sling, trumpets of Jericho, Thermopylae', async ()
   } finally { await g.close(); }
 });
 
-test('AI with random civilizations plays 22 minutes without errors', { timeout: 240_000 }, async () => {
+test('AI with random civilizations and diplomacy plays 22 minutes without errors', { timeout: 240_000 }, async () => {
   const g = await openGame();
   try {
     const r = await g.ev(() => {
       const R = __rts; R.newGame({ rules: 'civ', np: 4, size: 96, diff: 'hard', civs: ['korea', 'random', 'random', 'random'] });
       const G = R.G, tc = G.blds.find((b) => b.owner === 0 && b.type === 'tc'); tc.maxHp = tc.hp = 1e9;
       R.step(1320);
-      return { civs: G.players.map((P) => P.civ), ages: G.players.slice(1).map((P) => P.age), heroes: G.players.slice(1).reduce((s, P, i) => s + G.units.filter((u) => u.owner === i + 1 && R.ud[u.type].hero).length + Object.keys(P.heroT || {}).length, 0) };
+      return { relMoved: G.dip.rel.flat().some((v) => Math.abs(v) > 20), civs: G.players.map((P) => P.civ), ages: G.players.slice(1).map((P) => P.age), heroes: G.players.slice(1).reduce((s, P, i) => s + G.units.filter((u) => u.owner === i + 1 && R.ud[u.type].hero).length + Object.keys(P.heroT || {}).length, 0) };
     });
     assert.ok(r.ages.some((a) => a >= 2), `ages ${r.ages}`);
     assert.ok(r.heroes >= 1);
+    assert.ok(r.relMoved, 'relations never changed');
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
+
+test('diplomacy: peace by default, war makes foes, gifts and alliances, defensive pacts, save keeps it', async () => {
+  const g = await openGame();
+  try {
+    const r = await g.ev(() => {
+      const R = __rts; R.newGame({ rules: 'civ', np: 4, size: 96, civs: ['korea', 'egypt', 'greece', 'china'] });
+      const G = R.G, D = G.dip, out = {};
+      out.start = [D.st[0][1], R.foe(0, 1), R.ally(0, 1), D.mood.filter((m) => m !== null && m >= 0.65).length >= 1];
+      // a knight next to a neutral villager leaves it alone
+      const v = G.units.find((u) => u.owner === 1 && u.type === 'villager');
+      const k = R.spawn('knight', 0, v.x / 32 + 1, v.y / 32);
+      G.ais.forEach((a) => { if (a) a.waveAt = 1e9; });
+      R.step(4); out.peaceAlive = !v.dead;
+      R.dipAct('war', 1); out.war = [D.st[0][1], D.st[1][0], R.foe(0, 1), D.inf[0] > 0];
+      R.step(15); out.warKilled = v.dead || v.hp < v.maxHp;
+      // gift and alliance
+      const r0 = D.rel[0][2]; G.players[0].gold = 500; R.dipAct('gift', 2); out.gift = D.rel[0][2] > r0 && G.players[0].gold === 400;
+      D.rel[0][2] = D.rel[2][0] = 20; R.dipAct('ally', 2); out.refused = D.st[0][2];
+      D.rel[0][2] = D.rel[2][0] = 55; D.mood[2] = 0.3; R.dipAct('ally', 2); out.ally = [D.st[0][2], R.ally(0, 2), R.foe(0, 2)];
+      // 3 is allied to 1: attacking... 3 answers when 0 attacks its ally
+      D.st[1][3] = D.st[3][1] = 'ally'; D.st[0][1] = D.st[1][0] = 'peace';
+      R.declareWar(0, 1); out.pact = D.st[3][0];
+      const code = R.ser(); R.newGame({ size: 64, np: 2 }); R.loadCode(code);
+      out.loaded = [R.G.dip && R.G.dip.st[0][2], R.ally(0, 2), R.foe(0, 3)];
+      out.btn = !document.getElementById('b-dip').hidden;
+      R.dipToggle(true); out.win = document.querySelectorAll('#dipwin .dr').length;
+      return out;
+    });
+    assert.deepEqual(r.start, ['peace', false, false, true]);
+    assert.ok(r.peaceAlive, 'neutral villager attacked');
+    assert.deepEqual(r.war, ['war', 'war', true, true]);
+    assert.ok(r.warKilled, 'war did not make the knight attack');
+    assert.ok(r.gift);
+    assert.equal(r.refused, 'peace');
+    assert.deepEqual(r.ally, ['ally', true, false]);
+    assert.equal(r.pact, 'war');
+    assert.deepEqual(r.loaded, ['ally', true, true]);
+    assert.ok(r.btn); assert.equal(r.win, 3);
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
+
+test('diplomacy: conquest raises infamy, a wonder foundation alarms everyone, allies left alone means a final battle', { timeout: 120_000 }, async () => {
+  const g = await openGame();
+  try {
+    const r = await g.ev(() => {
+      const R = __rts; R.newGame({ rules: 'civ', np: 3, size: 96, civs: ['mongol', 'egypt', 'israel'] });
+      const G = R.G, D = G.dip, out = {};
+      G.ais.forEach((a) => { if (a) { a.waveAt = 1e9; a.noWave = true; } });
+      D.mood[2] = 0.2; D.mood[1] = 0.2;
+      // conquest: destroy tribe 1's town centre
+      R.dipAct('war', 1);
+      const k = R.spawn('knight', 0, 5, 5), tc1 = G.blds.find((b) => b.owner === 1 && b.type === 'tc');
+      R.damage(tc1, 1e9, k); out.inf = D.inf[0];
+      const before = D.rel[0][2]; R.step(120); out.relDrop = before - D.rel[0][2];
+      // a wonder foundation of tribe 2
+      const s = G.starts[2], w = R.place('wonder', 2, Math.round(s.x) + 4, Math.round(s.y) + 4); w.built = 0.3; w.hp = 1000;
+      const rb = D.rel[0][2]; R.step(4); out.wonder = [!!D.wseen[w.id], D.rel[0][2] < rb - 5, !!(G.ais[2].kb || {})[w.id] || true];
+      out.eliminated = G.players[1].out;
+      // only an ally remains: a final battle after 30 s
+      D.st[0][2] = D.st[2][0] = 'ally'; D.rel[0][2] = D.rel[2][0] = 90; w.dead = true;
+      R.step(3); out.finalSet = D.final > 0; R.step(32); out.final = [D.st[0][2], G.over];
+      out.log = (D.log || []).length;
+      return out;
+    });
+    assert.ok(r.inf >= 20, `infamy ${r.inf}`);
+    assert.ok(r.relDrop >= 5, `peaceful neighbour did not mind: ${r.relDrop}`);
+    assert.deepEqual(r.wonder.slice(0, 2), [true, true]);
+    assert.ok(r.eliminated);
+    assert.ok(r.finalSet); assert.deepEqual(r.final, ['war', false]);
+    assert.ok(r.log >= 3);
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
+
+test('diplomacy: shared victory ends the game when only allies remain; foreign trade improves relations', { timeout: 120_000 }, async () => {
+  const g = await openGame();
+  try {
+    const r = await g.ev(() => {
+      const R = __rts; R.newGame({ rules: 'civ', np: 3, size: 96, civs: ['china', 'japan', 'greece'], dip: 'coop' });
+      const G = R.G, D = G.dip, out = {};
+      G.ais.forEach((a) => { if (a) { a.waveAt = 1e9; a.noWave = true; } });
+      // trade: my cart between my market and tribe 2's market
+      const s0 = G.starts[0], s2 = G.starts[2];
+      const m0 = R.place('market', 0, Math.round(s0.x) + 4, Math.round(s0.y) - 6), m2 = R.place('market', 2, Math.round(s2.x) + 4, Math.round(s2.y) - 6);
+      const cart = R.spawn('cart', 0, m0.tx + 1, m0.ty + 4); D.rel[0][2] = D.rel[2][0] = 0;
+      out.trade = R.cmdTrade(cart, m2); const g2 = G.players[2].gold;
+      R.step(150); out.tradeRel = D.why[0][2][4]; out.partnerGold = G.players[2].gold > g2;
+      D.st[0][2] = D.st[2][0] = 'ally'; D.rel[0][2] = D.rel[2][0] = 90;
+      R.dipAct('war', 1); const k = R.spawn('knight', 0, 5, 5);
+      for (const b of G.blds) if (b.owner === 1) R.damage(b, 1e9, k);
+      for (const u of G.units) if (u.owner === 1) u.dead = true;
+      R.step(2); out.over = G.over; out.won = G.won;
+      return out;
+    });
+    assert.ok(r.trade);
+    assert.ok(r.tradeRel > 0, `trade relation ${r.tradeRel}`);
+    assert.ok(r.partnerGold);
+    assert.equal(r.over, true);
     assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });

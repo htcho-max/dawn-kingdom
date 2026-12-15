@@ -13,7 +13,7 @@ const res = await g.ev(({ focus, base, civ, reps }) => {
     if (A === B || focus.includes(B)) continue;
     let wa = 0, wb = 0, va = 0, vb = 0;
     for (let rep = 0; rep < reps; rep++) {
-      __rts.newGame({ rules: civ ? 'civ' : 'classic', size: 96, np: 2, layout: 'ring', mtype: 'desert', civs: [null, null] }); const G = __rts.G;
+      __rts.newGame({ rules: civ ? 'civ' : 'classic', size: 96, np: 2, layout: 'ring', mtype: 'desert', civs: [null, null], dip: 'off' }); const G = __rts.G;
       for (const r of G.res) if (r.tx > 30 && r.tx < 66 && r.ty > 30 && r.ty < 66) { r.dead = true; for (let y = r.ty; y < r.ty + r.h; y++) for (let x = r.tx; x < r.tx + r.w; x++) { G.block[y * 96 + x] = null; G.place[y * 96 + x] = null; } }
       for (let i = 0; i < 96 * 96; i++) { const x = i % 96, y = (i / 96) | 0; if (x > 30 && x < 66 && y > 30 && y < 66 && G.block[i] && G.block[i].kind === 'water') { G.block[i] = null; G.place[i] = null; } }
       G.res = G.res.filter((r) => !r.dead); for (const P of G.players) P.age = 2;

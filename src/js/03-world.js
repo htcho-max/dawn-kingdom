@@ -139,6 +139,7 @@ function newGame(opt){
     team:teamsFor(opt,np),aiDiff,mtype:opt.mtype,
     ais:Array.from({length:np},(_,i)=>i?{waveAt:DIFF[aiDiff[i]].firstAt+(i-1)*25+Math.random()*40,wave:DIFF[aiDiff[i]].wave,flip:false,waves:0}:null)};
   G.players.forEach((P,i)=>{const c=opt.civs&&opt.civs[i];P.civ=CIV[c]?c:c===null?null:CIV_KEYS[Math.floor(Math.random()*CIV_KEYS.length)];applyCivStart(i)});
+  G.dip=dipInit(opt,np);dipToggle(false);
   genMap(seed,np,opt.layout,opt.mtype);
   bakeTerrain(seed);
   let tc0=null;
