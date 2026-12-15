@@ -201,6 +201,14 @@ const CSCN=[
 ];
 const bldAge=t=>{const m=scnDef();return m&&m.bldAge&&m.bldAge[t]!==undefined?m.bldAge[t]:BD[t].age};
 
+// ---- a picture when my civilization reaches a new age (문명의 시대) ----
+const AGE_SCENE=[null,'age_medieval','age_gunpowder','age_modern'];
+function ageScene(age){
+  const k=AGE_SCENE[age];if(!k)return;let el=document.getElementById('agescene');
+  if(!el){el=document.createElement('div');el.id='agescene';el.setAttribute('role','status');document.body.appendChild(el)}
+  el.innerHTML=`<img src="art/scenes/${k}.webp" alt=""><b>${AGE_N[age]}</b><span>${{1:'성벽과 새 무기가 마을을 지킵니다',2:'화약이 전쟁을 바꿉니다',3:'기차와 소총의 시대가 왔습니다'}[age]}</span>`;
+  el.className='show';el.onclick=()=>{el.className=''};clearTimeout(el._t);el._t=setTimeout(()=>{el.className=''},4500);
+}
 // ---- story screen and mission list (문명의 시대 tab) ----
 function civMissionStory(i){
   const m=CSCN[i],R=RULESETS.civ,C=m.civ?R.CIV[m.civ]:null;started=false;overlay.hidden=false;

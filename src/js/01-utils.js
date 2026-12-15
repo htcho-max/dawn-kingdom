@@ -59,7 +59,7 @@ function upgradeLines(o,age){
 function applyTech(o,id){
   const P=G.players[o],m=P.m,D=TD[id];P.tech.add(id);
   if(D.ageUp&&LINES)upgradeLines(o,D.ageUp);
-  if(D.ageUp){P.age=D.ageUp;P.ageT=P.ageT||[];P.ageT[P.age]=Math.round(G.t);if(o===0||G.np<=4)toast(o===0?AGE_N[P.age]+'에 들어섰습니다':nameOf(o)+'이 '+AGE_N[P.age]+'에 들어섰습니다',o!==0);if(o===0)play('ageup');if(o===0)sigCache='';return}
+  if(D.ageUp){P.age=D.ageUp;P.ageT=P.ageT||[];P.ageT[P.age]=Math.round(G.t);if(o===0||G.np<=4)toast(o===0?AGE_N[P.age]+'에 들어섰습니다':nameOf(o)+'이 '+AGE_N[P.age]+'에 들어섰습니다',o!==0);if(o===0)play('ageup');if(o===0&&RULES==='civ'&&typeof ageScene==='function')ageScene(P.age);if(o===0)sigCache='';return}
   if(id==='loom'){m.vilHp+=15;for(const u of G.units)if(u.owner===o&&u.type==='villager'){u.maxHp+=15;u.hp+=15}}
   else if(id==='wheelbarrow'){m.vilSpd=1.1;m.carry+=3}
   else if(id==='doubleAxe')m.gw*=1.2;
