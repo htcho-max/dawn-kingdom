@@ -1,7 +1,8 @@
 'use strict';
 // ---------- UI ----------
 // unit pictures (art/icons) for 문명의 시대; classic keeps its text buttons
-const UICON=new Set(['villager','scout','militia','manatarms','spearman','pikeman','halberdier','bayonet','archer','crossbow','musketeer','rifleman','knight','cuirassier','dragoon','ram','cannon','fieldgun','cart','gercart']);
+const UICON=new Set(['villager','scout','militia','manatarms','spearman','pikeman','halberdier','bayonet','archer','crossbow','musketeer','rifleman','knight','cuirassier','dragoon','ram','cannon','fieldgun','cart','gercart',
+  'gaema','hwacha','mangudai','keshik','chukonu','firelance','samurai','ashigaru','chariot','mameluke','hoplite','cataphract','slinger','gideon']);
 const uicon=t=>RULES==='civ'&&UICON.has(t)?t:null;
 const toastsEl=$('#toasts');let lastToast='',lastToastT=0;
 function toast(msg,bad){
