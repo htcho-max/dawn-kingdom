@@ -112,11 +112,12 @@ function wonderTick(dt){
 }
 function renderWonderBar(ws){
   let el=document.getElementById('wbar');
-  if(!ws.length||G.opt.wonderWin===false){if(el)el.hidden=true;return}
+  const items=(G.opt.wonderWin===false?[]:ws).map(w=>{const left=Math.max(0,WONDER_HOLD-(G.t-w.wT)),n=WONDER_NAME[(civOf(w.owner)||{}).wonder]||'불가사의';
+    return`<span class="${ally(0,w.owner)?'mine':'foe'}"><i class="dot" style="background:${OWN[w.owner].c}"></i>${nameOf(w.owner)} · ${n} <b>${fmtT(left)}</b></span>`}).concat(relicBarHTML());
+  if(!items.length){if(el)el.hidden=true;return}
   if(!el){el=document.createElement('div');el.id='wbar';el.setAttribute('role','status');document.body.appendChild(el)}
   el.hidden=false;el.style.top=(topH+8)+'px';
-  el.innerHTML=ws.map(w=>{const left=Math.max(0,WONDER_HOLD-(G.t-w.wT)),n=WONDER_NAME[(civOf(w.owner)||{}).wonder]||'불가사의';
-    return`<span class="${ally(0,w.owner)?'mine':'foe'}"><i class="dot" style="background:${OWN[w.owner].c}"></i>${nameOf(w.owner)} · ${n} <b>${fmtT(left)}</b></span>`}).join('');
+  el.innerHTML=items.join('');
 }
 // ---------- 몽골 게르: fold the town centre into a cart and set it up elsewhere ----------
 function foldGer(b){

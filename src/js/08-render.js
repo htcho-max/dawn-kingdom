@@ -81,7 +81,7 @@ function drawBld(b){
     ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(r[0],r[1]);ctx.lineTo(q2[0],q2[1]);ctx.stroke();
     return;
   }
-  const ci=(b.type==='tc'||b.type==='castle')&&RULES==='civ'&&civOf(b.owner)?civBld(b.type,G.players[b.owner].civ,b.owner):null;
+  const ci=b.built<1?null:(b.type==='tc'||b.type==='castle')&&RULES==='civ'&&civOf(b.owner)?civBld(b.type,G.players[b.owner].civ,b.owner):b.type==='temple'?civBld('temple',null,b.owner):null;
   if(ci){const w=(b.w+b.h)*32*1.06,h=w*ci.height/ci.width;ctx.drawImage(ci,a.x-w/2,a.y+16*(b.w+b.h)-h+3,w,h)}
   else ctx.drawImage(s.c,a.x-s.ox,a.y-s.oy,s.w,s.h);
   const P=(u,v,z)=>[a.x+32*(u-v),a.y+16*(u+v)-(z||0)];
@@ -104,7 +104,7 @@ function drawBld(b){
 // 문명의 시대 building pictures (art/blds): the magenta parts are recoloured with the owner's colour
 const CIVB={};
 function civBld(type,civ,owner){
-  const k=type+'_'+civ;let e=CIVB[k];
+  const k=civ?type+'_'+civ:type;let e=CIVB[k];
   if(!e){e=CIVB[k]={b:new Image(),m:new Image(),c:{}};e.b.src=`art/blds/${k}.webp`;e.m.src=`art/blds/${k}_m.webp`}
   if(!(e.b.complete&&e.b.naturalWidth&&e.m.complete&&e.m.naturalWidth))return null;
   if(!e.c[owner]){const W=e.b.naturalWidth,H=e.b.naturalHeight,c=document.createElement('canvas'),t=document.createElement('canvas');c.width=t.width=W;c.height=t.height=H;
@@ -403,7 +403,7 @@ function drawHwacha(u){
 }
 const UTOP={chariot:34,gercart:34,dragoon:38,mameluke:40,cataphract:40,hero_ramesses:36,hero_alex:42,scout:38,knight:40,horsearcher:38,camel:42,cuirassier:40,gaema:40,keshik:40,mangudai:38,hero_genghis:40,hero_subutai:42,cannon:30,hwacha:32,ram:30,trebuchet:46,cart:28};
 function hpBar(x,y,w,f,own){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x-w/2-1,y-1,w+2,5);ctx.fillStyle=own?(f>0.5?'#6fc26b':f>0.25?'#e2a23b':'#e45b4f'):'#e45b4f';ctx.fillRect(x-w/2,y,w*f,3)}
-function objKey(o){return o.kind==='unit'?(o.x+o.y)/T:o.kind==='res'&&o.w===1?o.tx+o.ty+1:bldKey(o)}
+function objKey(o){return o.kind==='unit'||o.kind==='relic'?(o.x+o.y)/T:o.kind==='res'&&o.w===1?o.tx+o.ty+1:bldKey(o)}
 function render(){
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0b0e14';ctx.fillRect(0,0,W,H);
   if(!G)return;
@@ -447,9 +447,10 @@ function render(){
   for(const r of G.res){const p=isoT(r.tx+r.w/2,r.ty+r.h/2);if(inView(p.x,p.y,90)&&G.exp[idx(r.tx,r.ty)])list.push(r)}
   for(const b of G.blds){if(b.type==='farm')continue;const p=isoT(b.tx+b.w/2,b.ty+b.h/2);if(inView(p.x,p.y,140)&&knownTo0(b))list.push(b)}
   for(const u of G.units){if(u.gar)continue;const p=isoW(u.x,u.y);if(inView(p.x,p.y,30)&&visibleTo0(u))list.push(u)}
+  if(G.relics)for(const r of G.relics){if(r.c!=null||r.in!=null)continue;const p=isoW(r.x,r.y);if(inView(p.x,p.y,50)&&G.exp[idx(Math.floor(r.x/T),Math.floor(r.y/T))])list.push(r)}
   list.sort((a,b)=>objKey(a)-objKey(b));
   const nowMs=performance.now();
-  for(const o of list){if(o.kind==='res')drawRes(o);else if(o.kind==='bld')drawBld(o);else{drawUnit(o);if(o.hitT&&nowMs-o.hitT<120){const q=isoW(o.x,o.y),k=RAD[UD[o.type].cls]/6;ctx.fillStyle='rgba(255,236,220,.55)';ell(q.x,q.y-11*k,6*k,9*k);ctx.fill()}}}
+  for(const o of list){if(o.kind==='res')drawRes(o);else if(o.kind==='relic')drawRelic(o);else if(o.kind==='bld'){drawBld(o);if(o.type==='temple'&&o.built>=1)drawTempleRelics(o)}else{drawUnit(o);if(o.relic){const q=isoW(o.x,o.y);drawRelicAt(o.relic,q.x,q.y-(UTOP[o.type]||29)-4,24,true)}if(o.hitT&&nowMs-o.hitT<120){const q=isoW(o.x,o.y),k=RAD[UD[o.type].cls]/6;ctx.fillStyle='rgba(255,236,220,.55)';ell(q.x,q.y-11*k,6*k,9*k);ctx.fill()}}}
   // projectiles & effects
   for(const p of G.proj){if(p.t<0)continue;const k2=p.t/p.d,k1=Math.max(0,k2-0.06);
     const at=k=>{const w=isoW(p.x0+(p.x1-p.x0)*k,p.y0+(p.y1-p.y0)*k);return[w.x,w.y-(p.z0+(p.z1-p.z0)*k)-Math.sin(k*Math.PI)*(p.stone?110:26)]};
@@ -521,6 +522,7 @@ function renderMini(){
   mctx.setTransform(1,0,0,1,0,0);
   const toM=(wx,wy)=>{const u=wx/T,v=wy/T;return[m.ox+(u-v)*m.a,m.oy+(u+v)*m.b]};
   for(const u of G.units){if(u.gar||!visibleTo0(u))continue;const q=toM(u.x,u.y);mctx.fillStyle=shade(OWN[u.owner].c,0.45);mctx.fillRect(q[0]-1.5*DPR,q[1]-1.5*DPR,3*DPR,3*DPR)}
+  if(G.relics)for(const r of G.relics){if(r.in!=null||!G.exp[idx(Math.floor(r.x/T),Math.floor(r.y/T))])continue;const q=toM(r.x,r.y),s=3*DPR;mctx.fillStyle='#ffd65a';mctx.strokeStyle='#4a3208';mctx.lineWidth=DPR;mctx.beginPath();mctx.moveTo(q[0],q[1]-s);mctx.lineTo(q[0]+s,q[1]);mctx.lineTo(q[0],q[1]+s);mctx.lineTo(q[0]-s,q[1]);mctx.closePath();mctx.fill();mctx.stroke()}
   for(const p of G.pings){const q=toM(p.x,p.y);mctx.strokeStyle='#ff6b5c';mctx.lineWidth=2;mctx.beginPath();mctx.arc(q[0],q[1],(6+(p.t%1)*8)*DPR,0,7);mctx.stroke()}
   // camera rectangle: iso space maps linearly onto the minimap
   const kx=m.a/32,ky=m.b/16;

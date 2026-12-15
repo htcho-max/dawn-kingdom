@@ -42,7 +42,7 @@ function commandsFor(){
     cmds.push({label:'기술: '+S.name,img:UD[h.type].img,cost:{},key:'F',tip:S.txt+` (다시 쓰기까지 ${S.cd}초)`,run:()=>useSkill(h),ok:()=>skillReady(h)})}}
   {const gc=own.find(u=>u.type==='gercart');if(gc)cmds.push({label:'게르 펼치기',cost:{},tip:'이 자리에 마을회관을 다시 세웁니다.',run:()=>unfoldGer(gc),ok:()=>true})}
   if(own.some(u=>u.type==='villager')){
-    for(const t of BUILD_PAGES[buildPage]){const ba=bldAge(t),lock=ba>P.age;cmds.push({label:BD[t].name,cost:BD[t].cost,lock:lock?AGE_N[ba]:null,tip:BD[t].desc,run:()=>startPlace(t),ok:()=>!lock&&afford(0,BD[t].cost)})}
+    for(const t of BUILD_PAGES[buildPage]){if(t==='temple'&&!G.relics)continue;const ba=bldAge(t),lock=ba>P.age;cmds.push({label:BD[t].name,cost:BD[t].cost,lock:lock?AGE_N[ba]:null,tip:BD[t].desc,run:()=>startPlace(t),ok:()=>!lock&&afford(0,BD[t].cost)})}
     const nav=(label,pg,tip)=>cmds.push({label,cost:{},nav:true,tip,run:()=>{buildPage=pg;renderPanel(true)},ok:()=>true});
     if(buildPage===0)nav('군사 ▸',1,'병영·대장간·마구간·공성 작업장');
     if(buildPage===1){nav('방어 ▸',2,'감시탑·성벽·성문·성');nav('◂ 경제',0,'집·농장·자원 건물·시장')}
@@ -86,7 +86,7 @@ function renderPanel(force){
   const info=$('#info-main');
   renderQueue(sel.length===1?e0:null);
   if(!sel.length&&scnDef()){const m=scnDef();info.innerHTML=tt(`<h3>임무 ${scnFind(m.id).i+1} · ${m.name}</h3><div class="sub">${m.brief}</div>${civOf(0)?`<div class="sub civline"><b>${civOf(0).name}</b> · ${civDesc(G.players[0].civ)}</div>`:''}`);return}
-  if(!sel.length){info.innerHTML=tt(`<h3>새벽의 왕국</h3><div class="sub">일꾼을 선택하고 나무·열매·금광을 우클릭해 자원을 모으세요. 드래그로 여러 유닛을 고르고, 적을 우클릭하면 공격합니다.</div><div class="stats"><span>지형 <b>${(MTYPES[G.mtype]||MTYPES.grass).name}</b></span><span>시대 <b>${AGE_N[P.age]}</b></span><span>목표 <b>${G.dip?'정복'+(G.opt.wonderWin!==false?' 또는 불가사의':'')+' · 외교(D)':(G.team.some((t,o)=>o&&ally(0,o))?'상대 팀':'다른 부족')+' 마을회관 모두 파괴'}</b></span></div><div class="roster">${G.players.map((q,o)=>`<span class="chip${q.out?' out':''}"><i class="dot" style="background:${OWN[o].c}"></i>${nameOf(o)}${teamTag(o)?' · '+teamTag(o):''}${o?' · '+DIFF[G.aiDiff[o]].name:''} · ${q.out?'멸망':AGE_N[q.age].replace(' 시대','')}</span>`).join('')}</div>`);return}
+  if(!sel.length){info.innerHTML=tt(`<h3>새벽의 왕국</h3><div class="sub">일꾼을 선택하고 나무·열매·금광을 우클릭해 자원을 모으세요. 드래그로 여러 유닛을 고르고, 적을 우클릭하면 공격합니다.</div><div class="stats"><span>지형 <b>${(MTYPES[G.mtype]||MTYPES.grass).name}</b></span><span>시대 <b>${AGE_N[P.age]}</b></span><span>목표 <b>${G.dip?'정복'+(G.opt.wonderWin!==false?' 또는 불가사의':'')+(G.relics?' 또는 유물':'')+' · 외교(D)':(G.team.some((t,o)=>o&&ally(0,o))?'상대 팀':'다른 부족')+' 마을회관 모두 파괴'}</b></span></div><div class="roster">${G.players.map((q,o)=>`<span class="chip${q.out?' out':''}"><i class="dot" style="background:${OWN[o].c}"></i>${nameOf(o)}${teamTag(o)?' · '+teamTag(o):''}${o?' · '+DIFF[G.aiDiff[o]].name:''} · ${q.out?'멸망':AGE_N[q.age].replace(' 시대','')}</span>`).join('')}</div>`);return}
   const e=e0;
   if(sel.length>1){
     const g={};for(const u of sel)g[u.type]=(g[u.type]||0)+1;
@@ -99,13 +99,14 @@ function renderPanel(force){
     const bon=D.bonus?Object.keys(D.bonus).map(k=>CLS_N[k]+' +'+D.bonus[k]).join(', '):'';
     const atk=D.noAtk?'없음':D.siege?`건물 ${D.siege}`:atkOf(e)+(D.at==='p'?' (원거리)':'');
     const hero=D.portrait?`<img class="portrait foe" src="art/${D.portrait}.webp" alt="${D.name} 초상화">`:D.hero?`<img class="portrait" src="art/heroes/${D.img}.webp" alt="${D.name} 초상화">`:uicon(e.type)?`<img class="uicon" src="art/icons/${e.type}.webp" alt="">`:'';
-    info.innerHTML=tt(`${hero}<h3>${D.name}${D.hero?' <span class="herotag">영웅</span>':''}${own}</h3><div class="hpbar"><b style="width:${e.hp/e.maxHp*100}%"></b></div><div class="stats"><span>체력 <b>${Math.ceil(e.hp)}/${e.maxHp}</b></span><span>공격 <b>${atk}</b></span><span>방어 <b>${a[0]}/${a[1]}</b></span><span>사거리 <b>${D.at==='p'?rangeOf(e):'근접'}</b></span>${bon?`<span>추가 피해 <b>${bon}</b></span>`:''}${e.carry.n>0?`<span>운반 <b>${Math.floor(e.carry.n)} ${RN[e.carry.t]}</b></span>`:''}</div><div class="sub">${st} · ${D.desc}</div>`);if(D.hero)info.insertAdjacentHTML('beforeend',`<div class="sub">${D.bio}</div><div class="sub"><b>늘 켜진 효과</b> ${D.aura.txt} · <b>기술 「${D.skill.name}」</b> ${skillReady(e)?'준비됨 (F)':Math.ceil(e.skT-G.t)+'초 뒤'} — ${D.skill.txt}</div>`);return;
+    info.innerHTML=tt(`${hero}<h3>${D.name}${D.hero?' <span class="herotag">영웅</span>':''}${own}</h3><div class="hpbar"><b style="width:${e.hp/e.maxHp*100}%"></b></div><div class="stats"><span>체력 <b>${Math.ceil(e.hp)}/${e.maxHp}</b></span><span>공격 <b>${atk}</b></span><span>방어 <b>${a[0]}/${a[1]}</b></span><span>사거리 <b>${D.at==='p'?rangeOf(e):'근접'}</b></span>${bon?`<span>추가 피해 <b>${bon}</b></span>`:''}${e.carry.n>0?`<span>운반 <b>${Math.floor(e.carry.n)} ${RN[e.carry.t]}</b></span>`:''}${e.relic?`<span>유물 <b>${RELIC_N[e.relic]}</b></span>`:''}</div><div class="sub">${st} · ${D.desc}</div>`);if(D.hero)info.insertAdjacentHTML('beforeend',`<div class="sub">${D.bio}</div><div class="sub"><b>늘 켜진 효과</b> ${D.aura.txt} · <b>기술 「${D.skill.name}」</b> ${skillReady(e)?'준비됨 (F)':Math.ceil(e.skT-G.t)+'초 뒤'} — ${D.skill.txt}</div>`);return;
   }
   const D=BD[e.type];
   let extra='';
   if(e.built<1)extra=`<div class="sub">건설 ${Math.floor(e.built*100)}% · 일꾼으로 우클릭하면 함께 짓습니다.</div>`;
   else if(e.type==='farm')extra=`<div class="stats"><span>식량 <b>${Math.ceil(e.food)}</b> 남음</span></div>`;
   if(e.type==='tc'&&civOf(e.owner))extra+=`<div class="sub civline"><b>${civOf(e.owner).name}</b> · ${civDesc(G.players[e.owner].civ)}</div>`;
+  if(e.type==='temple'&&e.built>=1&&G.relics){const rs=G.relics.filter(r=>r.in===e.id);extra+=`<div class="relics">${rs.map(r=>`<span><img src="art/relics/${r.k}.webp" alt="">${RELIC_N[r.k]}</span>`).join('')||'<span class="sub">모신 유물 없음 · 병사로 지도의 유물을 우클릭하세요</span>'}</div><div class="stats"><span>유물 <b>${rs.length}/${G.relics.length}</b></span><span>금 <b>+${(rs.length*RELIC_GOLD*60).toFixed(0)}/분</b></span>${G.relT&&G.relT[e.owner]!=null?`<span>승리까지 <b>${fmtT(Math.max(0,RELIC_HOLD-(G.t-G.relT[e.owner])))}</b></span>`:''}</div>`}
   if(D.gar&&e.built>=1)extra+=`<div class="stats"><span>주둔 <b>${e.garrison.length}/${D.gar}</b></span><span>화살 <b>${1+e.garrison.length}발</b></span></div>`;
   if(D.atk&&!(D.gar&&e.built>=1))extra+=`<div class="stats"><span>공격 <b>${D.atk.dmg+G.players[e.owner].m.patk}</b></span><span>사거리 <b>${D.atk.range+G.players[e.owner].m.prng}</b></span></div>`;
   info.innerHTML=tt(`<h3>${D.name}${own}</h3><div class="hpbar"><b style="width:${e.hp/e.maxHp*100}%"></b></div><div class="stats"><span>체력 <b>${Math.ceil(e.hp)}/${e.maxHp}</b></span></div>${extra}<div class="sub">${D.desc}${e.owner===0&&D.train&&e.built>=1?' 우클릭으로 집결지를 정합니다.':''}${e.owner===0&&e.queue&&e.queue.length?' 대기열을 클릭하면 취소됩니다.':''}</div>`);

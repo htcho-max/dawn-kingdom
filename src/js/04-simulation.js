@@ -70,7 +70,7 @@ function damage(o,dmg,src){
   if(o.owner===0&&src&&foe(0,src.owner)&&G.t-G.alertT>10){G.alertT=G.t;toast('공격받고 있습니다!',true);play('alert');const c=center(o);G.pings.push({x:c.x,y:c.y,t:3})}
   o.hitT=performance.now();o.hitG=G.t;
   if(o.owner===0&&src&&foe(0,src.owner)&&!G.tipAttack){G.tipAttack=true;setTimeout(()=>toast('팁: 종 울리기(B)로 일꾼을 마을회관에 대피시키면 화살이 늘어납니다'),1800)}
-  if(o.kind==='unit'&&src&&src.kind==='unit'&&!o.dead&&o.type!=='villager'&&!UD[o.type].onlyBld&&!UD[o.type].noAtk&&!src.gar&&!(o.stance==='hold'&&entDist(o,src)>rangeOf(o)*T+4)){
+  if(o.kind==='unit'&&src&&src.kind==='unit'&&!o.dead&&!o.relic&&o.type!=='villager'&&!UD[o.type].onlyBld&&!UD[o.type].noAtk&&!src.gar&&!(o.stance==='hold'&&entDist(o,src)>rangeOf(o)*T+4)){
     if(o.state==='idle'){const lp={x:o.x,y:o.y};cmdAttack(o,src);o.leash=lp}
     else if(o.state==='amove'){const d=o.dest;o.path=[];o.tgt=src;o.state='attack';o.resume=d;o.gspd=0}
     else if(o.state==='attack'&&o.tgt&&o.tgt.kind==='bld'&&!UD[o.type].siege){o.path=[];o.tgt=src}
@@ -149,7 +149,7 @@ function updUnit(u,dt){
   switch(u.state){
     case 'idle':
       u.work=false;
-      if(u.type!=='villager'&&!D.noAtk){u.acq-=dt;if(u.acq<=0){u.acq=0.4;const e=acquire(u,u.aggr);if(e&&!(u.stance==='hold'&&entDist(u,e)>rangeOf(u)*T+4)){u.tgt=e;u.state='attack';u.leash={x:u.x,y:u.y}}}}
+      if(u.type!=='villager'&&!D.noAtk&&!u.relic){u.acq-=dt;if(u.acq<=0){u.acq=0.4;const e=acquire(u,u.aggr);if(e&&!(u.stance==='hold'&&entDist(u,e)>rangeOf(u)*T+4)){u.tgt=e;u.state='attack';u.leash={x:u.x,y:u.y}}}}
       break;
     case 'move':if(!follow(u,dt)){u.state='idle';u.gspd=0}break;
     case 'amove':{

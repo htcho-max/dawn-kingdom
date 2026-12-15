@@ -33,10 +33,10 @@ function dipNews(msg,bad,me){toast(msg,bad);if(me)play(bad?'alert':'cmd');const 
 function setDst(a,b,s){const D=G.dip;D.st[a][b]=D.st[b][a]=s;D.since[a][b]=D.since[b][a]=G.t;D.warn[a][b]=D.warn[b][a]=0;D.offers=D.offers.filter(f=>!(f.from===a&&b===0||f.from===b&&a===0))}
 function declareWar(a,b,why,pact){
   const D=G.dip;if(D.st[a][b]==='war')return;
-  const unprovoked=D.rel[a][b]>-20&&!pact&&why!=='wonder'&&why!=='final';
+  const unprovoked=D.rel[a][b]>-20&&!pact&&why!=='wonder'&&why!=='relic'&&why!=='final';
   setDst(a,b,'war');D.agg[a][b]=1;D.agg[b][a]=0;relAdd(a,b,-15);
   if(why!=='final'&&!pact)D.inf[a]+=unprovoked?10:3;
-  const txt={border:'국경 다툼 끝에',mood:'세력을 넓히려고',infamy:'침략을 막으려고',wonder:'불가사의를 막으려고',pact:'동맹을 지키려고',player:'',final:''}[why]||'';
+  const txt={border:'국경 다툼 끝에',mood:'세력을 넓히려고',infamy:'침략을 막으려고',wonder:'불가사의를 막으려고',relic:'유물을 되찾으려고',pact:'동맹을 지키려고',player:'',final:''}[why]||'';
   if(why!=='final')dipNews(`⚔ ${jo(dipName(a),'이','가')} ${txt?txt+' ':''}${dipName(b)}에게 전쟁을 선포했습니다`,b===0,a===0||b===0);
   for(const p of [a,b])if(p&&G.ais[p]){const ai=G.ais[p],q=p===a?b:a;ai.waveAt=Math.min(ai.waveAt,G.t+(p===a?20:60));ai.kb=ai.kb||{};for(const x of G.blds)if(!x.dead&&x.owner===q&&x.type==='tc')ai.kb[x.id]=1}
   if(why==='final')return;
@@ -75,6 +75,8 @@ function dipTick(dt){
       dipNews(b.owner===0?`${n} 착공! 다른 문명들이 경계하기 시작합니다. 성벽과 군대로 지키세요`:`${jo(dipName(b.owner),'이','가')} ${jo(n,'을','를')} 짓기 시작했습니다 — 문명들이 경계합니다`,b.owner!==0,true);
       for(let p=0;p<np;p++)if(p!==b.owner){relAdd(p,b.owner,D.st[p][b.owner]==='ally'?-4:-10,3);if(G.ais[p]){G.ais[p].kb=G.ais[p].kb||{};G.ais[p].kb[b.id]=1}}}
     if(b.built>0.02)won[b.owner]=Math.max(won[b.owner],b.built>=1?(G.opt.wonderWin!==false?2:1.2):1)}
+  const relw=Array(np).fill(false);
+  if(G.relics&&G.opt.relicWin!==false)for(let p=0;p<np;p++){const n=relicHold(p);if(n>=RELIC_NEED-1){const v=G.relT&&G.relT[p]!=null?2:1;if(v>won[p]){won[p]=v;relw[p]=true}}}
   // border pressure: buildings close to each other, soldiers inside someone else's land
   const tooClose=Array.from({length:np},()=>Array(np).fill(0));
   for(let a=0;a<np;a++)for(let b=a+1;b<np;b++){if(!dipAlive(a)||!dipAlive(b))continue;let n=0;
@@ -103,7 +105,7 @@ function dipTick(dt){
   for(let x=1;x<np;x++){if(!dipAlive(x))continue;const m=D.mood[x];
     for(let y=0;y<np;y++){if(y===x||!dipAlive(y))continue;const r=D.rel[x][y],s=D.st[x][y],warAt=-35-(1-m)*35;
       if(s==='peace'){
-        if(won[y]>=2&&r<0){declareWar(x,y,'wonder');continue}
+        if(won[y]>=2&&r<0){declareWar(x,y,relw[y]?'relic':'wonder');continue}
         if(r<warAt+15&&!D.warn[x][y]){D.warn[x][y]=G.t;if(y===0)dipNews(`${dipName(x)}: "${dipWhyTop(x,y)==='국경 다툼'?'국경에서 물러나라!':dipWhyTop(x,y)==='불가사의 경계'?'불가사의 공사를 멈춰라!':dipWhyTop(x,y)==='침략으로 쌓인 악명'?'더 이상의 침략은 두고 보지 않겠다!':'우리의 인내심도 끝이 있다!'}" — 관계 ${relBand(r).n}`,true,true)}
         else if(D.warn[x][y]&&r>warAt+25)D.warn[x][y]=0;
         if(r<warAt&&D.warn[x][y]&&G.t-D.warn[x][y]>=30&&dipWars(x)<(m>0.6?2:1)){const k=dipWhyTop(x,y);declareWar(x,y,k==='국경 다툼'?'border':k==='침략으로 쌓인 악명'?'infamy':k==='불가사의 경계'?'wonder':'mood');continue}

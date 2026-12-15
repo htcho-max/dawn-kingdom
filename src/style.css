@@ -220,6 +220,9 @@ body.touch .qi{padding:6px 10px;font-size:13px}
 .cmd .ci{position:absolute;right:4px;top:4px;width:26px;height:26px;border-radius:50%;object-fit:cover;border:1px solid var(--brass-dim)}
 .cmd{position:relative}
 #info-main .portrait{float:left;width:72px;height:96px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--brass-dim);margin:0 12px 4px 0;background:#0b0e14}
+#info-main .relics{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#info-main .relics span{display:inline-flex;align-items:center;gap:4px;font-size:12px}
+#info-main .relics img{width:32px;height:32px;object-fit:contain}
 .herotag{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--brass);color:#1a1408;vertical-align:middle;font-family:var(--f-body, inherit)}
 #tab-civ{display:flex;flex-direction:column;gap:16px}
 #tab-civ[hidden]{display:none}

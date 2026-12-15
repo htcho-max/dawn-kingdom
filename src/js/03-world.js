@@ -144,6 +144,7 @@ function newGame(opt){
   bakeTerrain(seed);
   let tc0=null;
   G.starts.forEach((s,i)=>{const tc=placeBld('tc',i,Math.round(s.x-1.5),Math.round(s.y-1.5),true);if(i===0)tc0=tc;for(let k=0;k<3;k++){const q=freeAround(tc,k*3);spawnUnit('villager',i,q.x,q.y)}const q=freeAround(tc,10);spawnUnit('scout',i,q.x,q.y)});
+  G.relics=null;G.relT={};if(opt.relicWin&&RULES==='civ')placeRelics();
   sel=[];placing=null;paused=false;
   computeVis();
   Z=W<720?0.8:1;centerOn(tc0);

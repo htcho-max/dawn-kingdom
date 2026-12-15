@@ -58,6 +58,14 @@ for p in sorted(glob.glob(os.path.join(SRC, '*.png'))):
     elif name.startswith('foe_'):                               # mission enemy leaders: portrait like the heroes
         d = os.path.join(OUT, 'foes'); os.makedirs(d, exist_ok=True)
         fit(img, 384, 512).save(os.path.join(d, name[4:] + '.webp'), quality=88, method=6)
+    elif name.startswith('relic_'):                             # relics: object on a plinth, square 256 px
+        d = os.path.join(OUT, 'relics'); os.makedirs(d, exist_ok=True)
+        c = img.crop(bbox)
+        if name != 'relic_seal':                                # golden glow keyed against green turns lime: pull it back to gold
+            q = np.asarray(c).astype(np.float32); r_, g_ = q[..., 0], q[..., 1]
+            lime = (g_ > r_) & (r_ > 90); q[..., 1] = np.where(lime, r_, g_); c = Image.fromarray(q.astype(np.uint8), 'RGBA')
+        s = max(c.size); sqi = Image.new('RGBA', (s, s)); sqi.paste(c, ((s - c.width) // 2, s - c.height))
+        sqi.resize((256, 256), Image.LANCZOS).save(os.path.join(d, name[6:] + '.webp'), quality=88, method=6)
     elif name.startswith('emblem_'):
         d = os.path.join(OUT, 'emblems'); os.makedirs(d, exist_ok=True)
         c = img.crop(bbox); s = max(c.size); sqi = Image.new('RGBA', (s, s)); sqi.paste(c, ((s - c.width) // 2, (s - c.height) // 2))

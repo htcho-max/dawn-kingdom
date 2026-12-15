@@ -111,6 +111,11 @@ function command(p,target){
     const g=[];for(const u of units)if((u.type!=='villager'||t.type==='tower')&&canGar(u,t)){cmdGarrison(u,t);g.push(u)}
     if(g.length){const c=center(t);G.mark={x:c.x,y:c.y,t:0.5,c:'#9fe39a'};units=units.filter(u=>!g.includes(u));if(!units.length)return}
   }
+  if(G.relics&&(!t||t.kind==='res')){const r=relicAt(w.x,w.y),cs=r?units.filter(canCarry):[];
+    if(r&&!cs.length&&units.length)toast('유물은 병사(보병·궁병·기병)만 옮길 수 있습니다',true);
+    if(cs.length){let best=null,bd=1e9;for(const u of cs){const d=Math.hypot(u.x-r.x,u.y-r.y);if(d<bd){bd=d;best=u}}
+      relicSend(best,r);G.mark={x:r.x,y:r.y,t:0.5,c:'#ffd65a'};units=units.filter(u=>u!==best);if(!units.length)return}}
+  if(t&&t.kind==='bld'&&t.owner===0&&t.type==='temple'&&t.built>=1){const cs=units.filter(u=>u.relic);for(const u of cs)relicHome(u);units=units.filter(u=>!u.relic);if(cs.length){const c=center(t);G.mark={x:c.x,y:c.y,t:0.5,c:'#ffd65a'}}if(!units.length)return}
   if(t&&t.kind!=='res'&&G.dip&&t.owner!==0&&!foe(0,t.owner)&&units.some(u=>u.type!=='villager'))toast(`${jo(dipName(t.owner),'과','와')}는 ${ally(0,t.owner)?'동맹':'평화'} 중입니다. 공격하려면 외교 창(D)에서 전쟁을 선포하세요`);
   if(t&&t.kind!=='res'&&foe(0,t.owner)){units.forEach(u=>cmdAttack(u,t));G.mark={x:w.x,y:w.y,t:0.5,c:'#ff6b5c'};return}
   const vill=units.filter(u=>u.type==='villager'),mil=units.filter(u=>u.type!=='villager');

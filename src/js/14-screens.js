@@ -52,21 +52,21 @@ function civTabHTML(){
     <label class="field">상대<select id="cv-np">${[2,3,4,5,6].map(n=>`<option value="${n}" ${n===(pref.np||3)?'selected':''}>${n-1}문명</option>`).join('')}</select></label>
     <label class="field">난이도<select id="cv-diff">${Object.entries(DIFF).map(([k,v])=>`<option value="${k}" ${k===(pref.diff||'normal')?'selected':''}>${v.name}</option>`).join('')}</select></label>
     <label class="field">땅<select id="cv-size"><option value="64" ${pref.size===96?'':'selected'}>작은 땅</option><option value="96" ${pref.size===96?'selected':''}>넓은 땅</option></select></label>
-    <label class="field">승리 조건<select id="cv-win"><option value="1" ${pref.wonderWin===false?'':'selected'}>정복 + 불가사의</option><option value="0" ${pref.wonderWin===false?'selected':''}>정복만</option></select></label>
+    <label class="field">승리 조건<select id="cv-win">${(()=>{const cur=(pref.wonderWin===false?0:1)+(pref.relicWin?2:0);return[[1,'정복 + 불가사의'],[3,'정복 + 불가사의 + 유물'],[2,'정복 + 유물'],[0,'정복만']].map(([v,n])=>`<option value="${v}" ${v===cur?'selected':''}>${n}</option>`).join('')})()}</select></label>
     <label class="field">외교<select id="cv-dip"><option value="on" ${!pref.dip||pref.dip==='on'?'selected':''}>외교 · 끝까지 남는 문명이 승리</option><option value="coop" ${pref.dip==='coop'?'selected':''}>외교 · 동맹 함께 승리</option><option value="off" ${pref.dip==='off'?'selected':''}>외교 없음 · 모두 적</option></select></label>
     <label class="field">지형<select id="cv-mt">${Object.entries(MTYPES).map(([k,v])=>`<option value="${k}" ${k===(pref.mtype||'grass')?'selected':''}>${v.name}</option>`).join('')}</select></label>
   </div>
   <p class="note" id="cv-npnote" hidden>작은 땅에는 4문명까지 들어갑니다. 5~6문명은 넓은 땅을 고르세요.</p>
   <p class="note">처음에는 모든 문명이 평화롭게 시작합니다. 성향(평화적~호전적)은 문명마다 다르고, 국경이 붙거나 정복을 많이 하면 관계가 나빠져 전쟁이 납니다. 교역 수레를 다른 문명의 시장으로 보내면 사이가 좋아집니다. 외교 창(D)에서 선물·동맹·전쟁·평화를 고를 수 있습니다.</p>
-  <p class="note">상대 문명은 무작위로 정해집니다. 영웅은 쓰러져도 90초 뒤 다시 부를 수 있고, 선택한 뒤 기술 버튼(F)을 누르면 특별한 힘을 씁니다. 불가사의는 화약 시대부터 지을 수 있고, 완성한 뒤 5분 동안 지키면 이깁니다.</p>
+  <p class="note">상대 문명은 무작위로 정해집니다. 영웅은 쓰러져도 90초 뒤 다시 부를 수 있고, 선택한 뒤 기술 버튼(F)을 누르면 특별한 힘을 씁니다. 불가사의는 화약 시대부터 지을 수 있고, 완성한 뒤 5분 동안 지키면 이깁니다. 유물 승리를 켜면 지도에 유물 5개가 놓입니다. 병사로 유물을 주워 사원(중세)에 모으고, 4개를 3분 동안 지키면 이깁니다.</p>
   <div class="row"><button class="go" id="cv-go">문명 대전 시작</button></div>`;
 }
 function wireCivTab(root){
   const go=root.querySelector('#cv-go');if(!go)return;wireCivCamp(root);
   const npChk=()=>{const big=+$('#cv-size').value>=96,n=+$('#cv-np').value;$('#cv-npnote').hidden=big||n<=4};$('#cv-size').onchange=npChk;$('#cv-np').onchange=npChk;npChk();
-  go.onclick=()=>{audioInit();const civ=(root.querySelector('input[name=civ]:checked')||{}).value,wonderWin=$('#cv-win').value==='1',np=+$('#cv-np').value,size=+$('#cv-size').value,diff=$('#cv-diff').value,mtype=$('#cv-mt').value,dip=$('#cv-dip').value;
-    try{localStorage.setItem('dawn.civsetup',JSON.stringify({civ,np,size,diff,mtype,wonderWin,dip}))}catch(e){}
-    const opt={rules:'civ',wonderWin,dip,size,np,diff,mtype,layout:'ring',teams:'ffa',teamList:Array.from({length:np},()=>'solo'),diffs:Array.from({length:np},()=>diff),civs:Array.from({length:np},(_,i)=>i?'random':civ)};
+  go.onclick=()=>{audioInit();const civ=(root.querySelector('input[name=civ]:checked')||{}).value,wv=+$('#cv-win').value,wonderWin=!!(wv&1),relicWin=!!(wv&2),np=+$('#cv-np').value,size=+$('#cv-size').value,diff=$('#cv-diff').value,mtype=$('#cv-mt').value,dip=$('#cv-dip').value;
+    try{localStorage.setItem('dawn.civsetup',JSON.stringify({civ,np,size,diff,mtype,wonderWin,relicWin,dip}))}catch(e){}
+    const opt={rules:'civ',wonderWin,relicWin,dip,size,np,diff,mtype,layout:'ring',teams:'ffa',teamList:Array.from({length:np},()=>'solo'),diffs:Array.from({length:np},()=>diff),civs:Array.from({length:np},(_,i)=>i?'random':civ)};
     overlay.hidden=true;started=true;newGame(opt);resize();toast('마을회관에서 일꾼을 늘리고 중세 시대를 노리세요')};
 }
 function showStart(tab){

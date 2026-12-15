@@ -102,7 +102,7 @@ function windowSE(g,P,u,v,z,w,h){poly(g,[P(u,v,z),P(u,v+w,z),P(u,v+w,z+h),P(u,v,
 function door(g,P,u,v,w,h){poly(g,[P(u,v,0),P(u+w,v,0),P(u+w,v,h),P(u,v,h)],'#4a2f1c','#2a1a0e',0.8);line(g,P(u+w/2,v,0),P(u+w/2,v,h),'#2a1a0e',0.6)}
 
 const SPR={};
-const BH={wonder:120,tc:84,house:44,barracks:44,lumber:32,mill:56,mine:34,farm:0,blacksmith:46,stable:40,siege:48,tower:82,wall:26,gate:36,market:42,castle:96};
+const BH={wonder:120,tc:84,house:44,barracks:44,lumber:32,mill:56,mine:34,farm:0,blacksmith:46,stable:40,siege:48,tower:82,wall:26,gate:36,market:42,castle:96,temple:66};
 function bldSprite(type,owner,variant){
   const key=type+owner+(variant||'');if(SPR[key])return SPR[key];
   const O=OWN[owner],R=rng(type.length*97+owner);
@@ -275,6 +275,16 @@ function bldSprite(type,owner,variant){
     };
     stall(1.85,0.35,O.c);stall(1.85,1.25,'#c9a34a');stall(0.35,1.95,'#c9a34a');stall(1.3,1.95,O.c);
     for(const [u,v] of [[2.45,2.3],[2.65,2.5]]){const q=P(u,v,0);g.fillStyle='#7a5030';g.beginPath();g.ellipse(q[0],q[1]-4,3.4,4.6,0,0,7);g.fill();g.strokeStyle='#3a2614';g.lineWidth=0.7;g.beginPath();g.moveTo(q[0]-3.3,q[1]-5);g.lineTo(q[0]+3.3,q[1]-5);g.moveTo(q[0]-3.3,q[1]-2.5);g.lineTo(q[0]+3.3,q[1]-2.5);g.stroke()}
+  });
+  else if(type==='temple')s=makeSprite(3,3,BH.temple,(g,P)=>{ // stand-in while it is built (the finished one uses art/blds/temple)
+    foundation(g,P,3,3,'#a89a7e');
+    box(g,P,0.2,0.2,2.8,2.8,0,6,'#cfc4aa','#a89c82','#ddd3bb');
+    box(g,P,0.6,0.5,2.5,2.4,6,34,'#e6dcc4','#b6aa8e');
+    for(let u=0.75;u<2.5;u+=0.45){box(g,P,u,2.55,u+0.16,2.71,6,34,'#f0e8d4','#c4b89c')}
+    box(g,P,0.45,0.35,2.75,2.8,34,40,'#d8ceb4','#aa9e82','#e2d8c0');
+    poly(g,[P(0.45,2.8,40),P(2.75,2.8,40),P(1.6,2.8,40)],null,'rgba(0,0,0,0)');
+    hipRoof(g,P,0.45,0.35,2.75,2.8,40,20,0.05,'#b8ae98');
+    poly(g,[P(1.2,2.8,40),P(2.0,2.8,40),P(1.6,2.8,52)],O.c,shade(O.c,-0.4),0.8);
   });
   else if(type==='gate')s=makeSprite(1,1,BH.gate,(g,P)=>{
     box(g,P,0.02,0.02,0.98,0.26,0,30,'#a69e8e','#7d7567','#b8b0a0');

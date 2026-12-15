@@ -23,7 +23,7 @@ function aiThink(o){
   const tcc=center(tc),tcx=tcc.x/T,tcy=tcc.y/T;
   const mx=MW/2-tcx,my=MH/2-tcy,ml=Math.hypot(mx,my)||1,fx=mx/ml,fy=my/ml; // facing the map centre
   const mine=G.units.filter(u=>u.owner===o&&!u.dead);
-  const vills=mine.filter(u=>u.type==='villager'&&!u.gar),army=mine.filter(u=>u.type!=='villager'&&!u.gar);
+  const vills=mine.filter(u=>u.type==='villager'&&!u.gar),army=mine.filter(u=>u.type!=='villager'&&!u.gar&&!u.relic&&!u.relicGo);
   const myB=G.blds.filter(b=>b.owner===o&&!b.dead);
   const count=t=>myB.filter(b=>b.type===t).length;
   const pop=mine.length,cap=capOf(o),age=P.age;
@@ -53,6 +53,7 @@ function aiThink(o){
   else if(age>=1&&P.civ==='mongol'&&!count('stable')&&P.wood>=175)aiBuild('stable',tcx-7,tcy+2,null,vills);
   else if(age>=1&&!count('blacksmith')&&P.wood>=150)aiBuild('blacksmith',tcx+5,tcy-4,null,vills);
   else if(age>=1&&DF.stable&&!count('stable')&&P.wood>=175)aiBuild('stable',tcx-7,tcy+2,null,vills);
+  else if(G.relics&&BD.temple&&age>=1&&!count('temple')&&count('blacksmith')&&afford(o,BD.temple.cost)&&!saving)aiBuild('temple',tcx+fy*6-fx*3,tcy-fx*6-fy*3,null,vills);
   else if(age>=1&&DF.stable&&count('blacksmith')&&!count('market')&&P.wood>=175)aiBuild('market',tcx+6,tcy+3,null,vills);
   else if(count('mine')&&count('mine')<3&&P.wood>=100&&(()=>{const g=nearestRes('gold',tcc.x,tcc.y,40*T);if(!g)return false;const d=nearestDrop(o,'gold',(g.tx+1)*T,(g.ty+1)*T);return!d||rectDist((g.tx+1)*T,(g.ty+1)*T,d)>7*T})()){const g=nearestRes('gold',tcc.x,tcc.y,40*T);aiBuild('mine',g.tx+(tcx>g.tx?2.5:-1.5),g.ty+(tcy>g.ty?2.5:-1.5),null,vills)}
   else if(count('lumber')&&count('lumber')<3&&P.wood>=100&&(()=>{const w=nearestRes('wood',tcc.x,tcc.y,40*T);if(!w)return false;const d=nearestDrop(o,'wood',(w.tx+.5)*T,(w.ty+.5)*T);return!d||rectDist((w.tx+.5)*T,(w.ty+.5)*T,d)>8*T})()){const w=nearestRes('wood',tcc.x,tcc.y,40*T);aiBuild('lumber',w.tx+(tcx>w.tx?2:-1),w.ty+(tcy>w.ty?2:-1),null,vills)}
@@ -98,6 +99,7 @@ function aiThink(o){
   const busy=new Set([ai.scoutId,...(ai.raid?ai.raid.ids:[]),...(ai.atk?ai.atk.ids:[]),...(ai.flank?ai.flank.ids:[])]);
   aiScout(o,ai,tcc);
   aiHeroes(o,tc,tcc,vis);
+  if(G.relics)aiRelics(o,army,tcc);
   // defense: only against enemies we can see near our (or a nearby ally's) buildings
   let threat=null,td=14*T;
   const guard=G.blds.filter(b=>!b.dead&&ally(b.owner,o)&&(b.owner===o||rectDist(tcc.x,tcc.y,b)<30*T));
@@ -205,6 +207,7 @@ const aiPow=u=>UD[u.type].noAtk?0:UD[u.type].onlyBld?u.hp*0.2:u.hp*Math.max(1,at
 function aiLaunch(o,ai,DF,home,tcc,join){
   const known=aiKnown(o,ai);let tgt=join||null;
   if(!tgt){const wd=known.find(b=>b.type==='wonder');if(wd)tgt=wd}
+  if(!tgt&&G.relics){const tp=known.find(b=>b.type==='temple'&&relicHold(b.owner)>=RELIC_NEED-1);if(tp)tgt=tp}
   if(!tgt){const tcs=known.filter(b=>b.type==='tc').map(b=>[rectDist(tcc.x,tcc.y,b),b]).sort((a,b)=>a[0]-b[0]);
     if(tcs.length)tgt=tcs[Math.random()<0.7||tcs.length<2?0:1][1];
     else if(known.length)tgt=known.map(b=>[rectDist(tcc.x,tcc.y,b),b]).sort((a,b)=>a[0]-b[0])[0][1]}

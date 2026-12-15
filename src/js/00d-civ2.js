@@ -53,8 +53,9 @@
   });
   Object.assign(R.BD,{
     wonder:{name:'불가사의',w:5,h:5,hp:5000,cost:{food:800,wood:800,gold:600},time:240,los:8,age:2,desc:'문명의 상징. 완성하면 문명 효과가 생기고, 5분 동안 지키면 승리합니다(불가사의 승리를 켠 판).'},
+    temple:{name:'사원',w:3,h:3,hp:1800,cost:{wood:175,gold:100},time:50,los:6,age:1,desc:'유물을 모시는 곳. 병사가 유물을 들고 오면 모시고, 유물마다 금이 조금씩 들어옵니다. 유물 4개를 3분 동안 지키면 승리(유물 승리를 켠 판).'},
   });
-  R.BUILD_PAGES=[R.BUILD_PAGES[0],R.BUILD_PAGES[1],R.BUILD_PAGES[2].concat('wonder')];
+  R.BUILD_PAGES=[R.BUILD_PAGES[0],R.BUILD_PAGES[1],R.BUILD_PAGES[2].concat('wonder','temple')];
   R.AGE_N=['고대','중세','화약 시대','근대'];
   for(const [k,t] of [['militia','manatarms'],['spearman','bayonet'],['archer','rifleman'],['knight','dragoon'],['ram','fieldgun']])R.LINES[k].push(t);
 }

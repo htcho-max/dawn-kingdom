@@ -30,6 +30,7 @@ function speedOf(u){const D=UD[u.type];let s=D.speed;if(D.cls==='vil')s*=G.playe
   if(D.cls==='cav'&&civIs(u.owner,'mongol'))s*=1.15;
   if(u.buf&&u.buf.spd)s*=1+u.buf.spd;
   if(u.eff){if(u.eff.rushT>G.t)s*=1.3;if(u.eff.slowT>G.t)s*=0.5}
+  if(u.relic)s*=0.85;
   return u.gspd?Math.min(s,u.gspd):s}
 function capOfU(u){return CAP+G.players[u.owner].m.carry}
 function calcDmg(src,tgt){

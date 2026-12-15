@@ -181,6 +181,43 @@ test('wonder: standing five minutes wins; the ger folds and unfolds', { timeout:
   } finally { await g.close(); }
 });
 
+test('relics: a soldier carries one to the temple, it pays gold, drops when the carrier or temple falls, four held three minutes win', { timeout: 120_000 }, async () => {
+  const g = await openGame();
+  try {
+    const r = await g.ev(() => {
+      const R = __rts;
+      R.newGame({ rules: 'civ', np: 2, size: 64, civs: ['greece', 'japan'], relicWin: true, dip: 'off' });
+      const G = R.G, s = G.starts[0], out = { n: G.relics.length };
+      G.ais[1].noWave = true;
+      R.newGame({ rules: 'civ', np: 2, size: 64, civs: ['greece', 'japan'], dip: 'off' }); out.off = R.G.relics;
+      R.newGame({ rules: 'civ', np: 2, size: 64, civs: ['greece', 'japan'], relicWin: true, dip: 'off' });
+      const H = R.G; H.ais[1].noWave = true; H.ais[1].passive = true;
+      const st = H.starts[0], tem = R.place('temple', 0, (st.x | 0) + 4, (st.y | 0) - 6);
+      const r0 = H.relics[0], u = R.spawn('militia', 0, r0.x / 32 + 1.5, r0.y / 32); R.relicSend(u, r0); R.step(3);
+      out.carry = u.relic; out.slow = R.speedOf(u) < __rts.ud.militia.speed;
+      const back = JSON.parse(R.ser()); out.saved = [back.relics.length, back.units.find((q) => q.id === u.id).relic];
+      R.damage(u, 999, null); R.step(1); out.dropped = r0.c === null && r0.in === null;
+      const v = R.spawn('archer', 0, r0.x / 32 + 1, r0.y / 32); R.relicSend(v, r0);
+      for (let i = 0; i < 40 && r0.in == null; i++) R.step(10);
+      out.held = R.relicHold(0);
+      const g0 = H.players[0].gold; R.step(10); out.gold = Math.round(H.players[0].gold - g0);
+      R.damage(tem, 99999, null); R.step(1); out.fell = [R.relicHold(0), r0.in, r0.c];
+      const t2 = R.place('temple', 0, (st.x | 0) - 7, (st.y | 0) + 4);
+      for (const q of H.relics.slice(0, 4)) { q.in = t2.id; q.c = null }
+      R.step(1); out.timer = H.relT[0] != null; R.step(120); out.mid = H.over; R.step(65); out.over = H.over;
+      return out;
+    });
+    assert.equal(r.n, 5); assert.equal(r.off, null);
+    assert.equal(r.carry, 'statue'); assert.ok(r.slow); assert.deepEqual(r.saved, [5, 'statue']);
+    assert.ok(r.dropped); assert.equal(r.held, 1); assert.equal(r.gold, 5);
+    assert.deepEqual(r.fell, [0, null, null]);
+    assert.ok(r.timer); assert.equal(r.mid, false); assert.equal(r.over, true);
+    await g.page.waitForSelector('#overlay h1', { timeout: 5000 });
+    assert.match(await g.page.textContent('#overlay h1'), /승리/);
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
+
 test('hero skills: diplomacy, sling, trumpets of Jericho, Thermopylae', async () => {
   const g = await openGame();
   try {
