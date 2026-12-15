@@ -289,10 +289,15 @@ body.touch .qi{padding:6px 10px;font-size:13px}
 .card.story{max-width:760px}
 .card.story .scene{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block;margin-bottom:12px}
 .card.story .storyrow{display:flex;gap:14px;align-items:flex-start}
+.card.story .storyrow>div{flex:1;min-width:0}
 .card.story .portrait{width:96px;height:128px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--brass-dim);flex:none;background:#0b0e14}
 .card.story h1{margin:2px 0 8px}
 .card.story p{margin:4px 0;line-height:1.6}
-@media (max-width:520px){.card.story .portrait{width:64px;height:86px}}
+.card.story .foe{margin:0;flex:none;text-align:center}
+.card.story .foe .portrait{border-color:#a3473b;transform:scaleX(-1)}
+.card.story .foe figcaption{font-size:12px;color:#e0a090;margin-top:4px;white-space:nowrap}
+#info-main .portrait.foe{border-color:#a3473b}
+@media (max-width:520px){.card.story .portrait{width:64px;height:86px}.card.story .foe figcaption{font-size:11px}}
 .card.story .civpick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .card.story .civpick label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px;cursor:pointer;font-size:13px}
 .card.story .civpick input{position:absolute;opacity:0;pointer-events:none}

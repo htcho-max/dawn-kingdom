@@ -417,6 +417,10 @@ test('historical campaign 4–8: each mission starts; river sweep, ger, palisade
     assert.deepEqual(r.east, [true, true, 3]);
     assert.equal(r.np6, 5); assert.ok(r.folded);
     assert.ok(r.walls >= 15, `walls ${r.walls}`); assert.ok(r.path); assert.ok(r.charge);
+    // story screens show the enemy leader (and the image actually loads)
+    await g.ev(() => __rts.civStory(1));
+    await g.page.waitForFunction(() => { const i = document.querySelector('.card.story .foe img'); return i && i.complete && i.naturalWidth > 0; });
+    assert.match(await g.page.textContent('.card.story .foe figcaption'), /크세르크세스/);
     // 8. 마지막 시험: pick a civilization on the story screen; diplomacy is on
     await g.ev(() => { localStorage.setItem('dawn.campaign', JSON.stringify({ cleared: ['c-david', 'c-thermo', 'c-pyramid', 'c-salsu', 'c-eastwind', 'c-steppe', 'c-nagashino'] })); __rts.civStory(7); });
     await g.page.click('.civpick label:has(input[value=japan])');

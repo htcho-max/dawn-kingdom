@@ -55,6 +55,9 @@ for p in sorted(glob.glob(os.path.join(SRC, '*.png'))):
         fit(img, 384, 512).save(os.path.join(d, name[5:] + '.webp'), quality=88, method=6)
         W = img.width; sq = img.crop((0, 0, W, W))                 # head-and-shoulders square for buttons
         sq.resize((192, 192), Image.LANCZOS).save(os.path.join(d, name[5:] + '_icon.webp'), quality=88, method=6)
+    elif name.startswith('foe_'):                               # mission enemy leaders: portrait like the heroes
+        d = os.path.join(OUT, 'foes'); os.makedirs(d, exist_ok=True)
+        fit(img, 384, 512).save(os.path.join(d, name[4:] + '.webp'), quality=88, method=6)
     elif name.startswith('emblem_'):
         d = os.path.join(OUT, 'emblems'); os.makedirs(d, exist_ok=True)
         c = img.crop(bbox); s = max(c.size); sqi = Image.new('RGBA', (s, s)); sqi.paste(c, ((s - c.width) // 2, (s - c.height) // 2))

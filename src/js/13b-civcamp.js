@@ -4,7 +4,7 @@
 // (goals, setup, tick, check) plus a story screen with the scene picture before each one.
 {
   const U=RULESETS.civ.UD;
-  U.goliath={...U.manatarms,boss:true,name:'골리앗',hp:900,atk:20,arm:[5,1],speed:44,rate:2,los:7,bonus:{},cost:{food:999},age:9,
+  U.goliath={...U.manatarms,boss:true,portrait:'foes/goliath',name:'골리앗',hp:900,atk:20,arm:[5,1],speed:44,rate:2,los:7,bonus:{},cost:{food:999},age:9,
     desc:'블레셋의 거인 장수. 가까이서는 당할 수 없을 만큼 강하지만, 날아오는 돌을 막는 갑옷은 약합니다.'};
 }
 // a band of water across the line between two starts, open only at the given crossings (offsets along the band)
@@ -40,7 +40,7 @@ function scnRevive(S,t,secs){ // a mission hero comes back on his own after a sh
 function scnWave(o,list,tgt){const etc=tcOf(o);if(!etc||!tgt)return[];let us=[];for(const [t,n] of list)if(n>0)us=us.concat(scnSpawnNear(t,o,etc,n));if(us.length)scnMarch(us,tgt);return us}
 
 const CSCN=[
-  {id:'c-david',set:'civ',name:'다윗과 골리앗',civ:'israel',scene:'david_goliath',hero:'david',learn:'영웅과 기술 버튼',
+  {id:'c-david',set:'civ',foe:'goliath',foeName:'골리앗',name:'다윗과 골리앗',civ:'israel',scene:'david_goliath',hero:'david',learn:'영웅과 기술 버튼',
     story:['엘라 골짜기 건너편에 블레셋 군대가 진을 쳤습니다.','거인 장수 골리앗이 날마다 나와 싸울 사람을 부르지만, 아무도 나서지 못합니다.','어린 목동 다윗이 물맷돌 다섯 개를 들고 앞으로 나섭니다.'],
     brief:'골리앗은 가까이서 싸우면 너무 강합니다. 병영에서 투석병을 모아 멀리서 돌을 던지고, 다윗을 선택해 물맷돌(F 또는 기술 버튼)로 큰 피해를 주세요. 다윗이 쓰러져도 30초 뒤 다시 나옵니다.',
     opt:{size:64,np:2,mtype:'grass',layout:'ring',diffs:['easy','easy']},passive:[1],noHero:[1],armyCap:{1:6},names:{1:'블레셋'},
@@ -68,7 +68,7 @@ const CSCN=[
     onKill(S,o){if(o.kind==='unit'&&o.type==='goliath'){S.gdead=1;toast('골리앗이 쓰러졌습니다! 블레셋 군대가 달아납니다');for(const u of G.units)if(u.owner===1&&!u.dead&&u.type!=='villager'){const c=center(tcOf(1)||u);cmdMove(u,c.x,c.y)}}},
     check(S){return S.gdead?'win':null}},
 
-  {id:'c-thermo',set:'civ',name:'테르모필레',civ:'greece',scene:'thermopylae',hero:'leonidas',learn:'지형과 방어 기술',
+  {id:'c-thermo',set:'civ',foe:'xerxes',foeName:'크세르크세스',name:'테르모필레',civ:'greece',scene:'thermopylae',hero:'leonidas',learn:'지형과 방어 기술',
     story:['페르시아의 대군이 바다와 절벽 사이의 좁은 길로 몰려옵니다.','레오니다스 왕과 그리스의 호플리테스가 그 길목을 막아섰습니다.','넓은 들에서는 이길 수 없지만, 좁은 골짜기라면 버틸 수 있습니다.'],
     brief:'바다 사이로 난 좁은 길목(깜빡이는 곳)에 호플리테스를 세워 10분 동안 마을을 지키세요. 레오니다스를 선택하고 테르모필레(F)를 쓰면 주변 아군이 받는 피해가 절반이 됩니다. 병영에서 호플리테스를 더 훈련할 수 있습니다.',
     opt:{size:64,np:2,mtype:'grass',layout:'ring',diffs:['normal','normal']},passive:[1],noHero:[1],armyCap:{1:0},names:{1:'페르시아'},limit:600,
@@ -85,7 +85,7 @@ const CSCN=[
       toast(k===1?'페르시아의 첫 부대가 길목으로 다가옵니다':`페르시아 ${k}진이 다가옵니다`,true);play('alert')},
     check(S){return G.t>=600?'win':null}},
 
-  {id:'c-pyramid',set:'civ',name:'피라미드의 시대',civ:'egypt',scene:'pyramid_age',hero:'ramesses_ii',learn:'불가사의 승리',
+  {id:'c-pyramid',set:'civ',foe:'muwatalli',foeName:'무와탈리 2세',name:'피라미드의 시대',civ:'egypt',scene:'pyramid_age',hero:'ramesses_ii',learn:'불가사의 승리',
     story:['나일강의 풍요로 이집트는 큰 나라가 되었습니다.','파라오는 영원히 남을 피라미드를 짓기로 했습니다.','하지만 북쪽의 히타이트가 전차를 몰고 공사를 막으러 옵니다.'],
     brief:'일꾼 여럿을 붙여 피라미드(건물 목록 세 번째 쪽의 불가사의)를 짓고, 완성한 뒤 5분 동안 지키세요. 히타이트 전차는 창병으로 막고, 마을회관에서 람세스 2세를 부를 수 있습니다.',
     opt:{size:64,np:2,mtype:'desert',layout:'ring',diffs:['normal','normal'],wonderWin:true},passive:[1],noHero:[1],armyCap:{1:0},names:{1:'히타이트'},bldAge:{wonder:1},
@@ -103,7 +103,7 @@ const CSCN=[
       scnWave(1,[['chariot',1+k],['spearman',1+k],['archer',Math.floor(k/2)+1],['ram',k>=3?1:0]],tgt);
       toast(k===1?'히타이트 전차가 공사장을 노리고 달려옵니다!':`히타이트 ${k}진이 다가옵니다`,true);play('alert')},
     check(S){if(S.built&&!G.blds.some(b=>b.owner===0&&b.type==='wonder'&&!b.dead))return'피라미드가 무너졌습니다.';return null}},
-  {id:'c-salsu',set:'civ',name:'살수대첩',civ:'korea',scene:'salsu',hero:'eulji_mundeok',learn:'유인과 지형',
+  {id:'c-salsu',set:'civ',foe:'sui_yang',foeName:'수 양제',name:'살수대첩',civ:'korea',scene:'salsu',hero:'eulji_mundeok',learn:'유인과 지형',
     story:['수나라 황제가 수십만 대군을 보내 고구려로 쳐들어왔습니다.','을지문덕 장군은 싸우는 척 물러나며 적을 살수 강가로 끌어들입니다.','적이 강을 건널 때, 막아 두었던 강물이 한꺼번에 쏟아집니다.'],
     brief:'강을 건너는 얕은 여울은 두 곳(깜빡이는 곳)뿐입니다. 수나라 부대가 여울을 건널 때 을지문덕을 선택해 살수대첩(F)을 쓰면 강물이 적을 휩쓸어 큰 피해를 줍니다. 수나라 부대 세 번을 모두 물리치세요.',
     opt:{size:64,np:2,mtype:'grass',layout:'ring',diffs:['normal','normal']},passive:[1],noHero:[1],armyCap:{1:0},names:{1:'수나라'},
@@ -128,7 +128,7 @@ const CSCN=[
         toast(`수나라 ${k}진이 강을 건너려고 다가옵니다!`,true);play('alert')}},
     check(S){return S.w.length===3&&scnWaveDone(S,2)&&scnWaveDone(S,1)&&scnWaveDone(S,0)?'win':null}},
 
-  {id:'c-eastwind',set:'civ',name:'동남풍',civ:'china',scene:'east_wind',hero:'zhuge_liang',learn:'두 영웅 함께 쓰기',
+  {id:'c-eastwind',set:'civ',foe:'cao_cao',foeName:'조조',name:'동남풍',civ:'china',scene:'east_wind',hero:'zhuge_liang',learn:'두 영웅 함께 쓰기',
     story:['조조의 대군이 강 건너편에 진을 쳤습니다.','제갈량은 하늘을 살피고, 곧 동남쪽에서 바람이 불어온다고 말합니다.','바람이 불면 불길이 적 진영을 덮치고, 관우가 그 틈으로 돌격합니다.'],
     brief:'제갈량을 적 진영 가까이 데려가 동남풍(F)을 쓰면 불길이 적 군사와 건물을 태웁니다. 관우의 청룡언월도(F)로 적진을 돌파하고, 강을 건너는 길목은 하나뿐입니다. 조조군 마을회관을 무너뜨리면 이깁니다.',
     opt:{size:64,np:2,mtype:'grass',layout:'ring',diffs:['normal','normal']},passive:[1],noHero:[1],armyCap:{1:6},names:{1:'조조군'},
@@ -171,7 +171,7 @@ const CSCN=[
     tick(S){scnRevive(S,'hero_genghis',40);if(!S.folded&&G.units.some(u=>u.owner===0&&u.type==='gercart'&&!u.dead))S.folded=1},
     check(S){return null}},
 
-  {id:'c-nagashino',set:'civ',name:'나가시노',civ:'japan',scene:'nagashino',hero:'oda_nobunaga',learn:'화약 시대 상성',
+  {id:'c-nagashino',set:'civ',foe:'takeda',foeName:'다케다 가쓰요리',name:'나가시노',civ:'japan',scene:'nagashino',hero:'oda_nobunaga',learn:'화약 시대 상성',
     story:['다케다 가문의 기마 무사들은 천하에서 가장 강하다고 불렸습니다.','오다 노부나가는 나무 울타리를 세우고 그 뒤에 조총대를 늘어세웠습니다.','말발굽 소리가 가까워집니다. 지금은 화약의 시대입니다.'],
     brief:'울타리 뒤에서 아시가루 조총대로 쏘고, 울타리 틈은 창병으로 막으세요. 노부나가를 선택해 3단 사격(F)을 쓰면 주변 총병이 빨리 쏩니다. 다케다 기병의 돌격 여섯 번을 모두 막으면 이깁니다.',
     opt:{size:64,np:2,mtype:'grass',layout:'ring',diffs:['normal','normal']},passive:[1],noHero:[1],armyCap:{1:0},names:{1:'다케다군'},
@@ -214,7 +214,7 @@ function civMissionStory(i){
   const m=CSCN[i],R=RULESETS.civ,C=m.civ?R.CIV[m.civ]:null;started=false;overlay.hidden=false;
   let pick=null;try{pick=JSON.parse(localStorage.getItem('dawn.civsetup')||'{}').civ}catch(e){}if(!R.CIV[pick])pick=Object.keys(R.CIV)[0];
   overlay.innerHTML=`<div class="card story"><img class="scene" src="art/scenes/${m.scene}.webp" alt="">
-    <div class="storyrow">${m.hero?`<img class="portrait" src="art/heroes/${m.hero}.webp" alt="">`:''}<div><p class="sub">역사 캠페인 ${i+1} · ${C?C.name:'내 문명 고르기'}</p><h1>${m.name}</h1>${m.story.map(s=>`<p>${s}</p>`).join('')}</div></div>
+    <div class="storyrow">${m.hero?`<img class="portrait" src="art/heroes/${m.hero}.webp" alt="">`:''}<div><p class="sub">역사 캠페인 ${i+1} · ${C?C.name:'내 문명 고르기'}</p><h1>${m.name}</h1>${m.story.map(s=>`<p>${s}</p>`).join('')}</div>${m.foe?`<figure class="foe"><img class="portrait" src="art/foes/${m.foe}.webp" alt="${m.foeName} 초상화"><figcaption>상대 · ${m.foeName}</figcaption></figure>`:''}</div>
     ${C?'':`<div class="civpick" role="radiogroup" aria-label="내 문명">${Object.entries(R.CIV).map(([k,c])=>`<label><input type="radio" name="fciv" value="${k}" ${k===pick?'checked':''}><img src="art/emblems/${c.emblem}.webp" alt=""><span>${c.name}</span></label>`).join('')}</div>`}
     <p class="note">${m.brief}</p><div class="row"><button class="go" id="st-go">시작</button><button class="ghost" id="st-back">돌아가기</button></div></div>`;
   $('#st-go').onclick=()=>{audioInit();const f=overlay.querySelector('input[name=fciv]:checked');startMission(i,f?f.value:null,CSCN)};$('#st-back').onclick=()=>showStart('civ');

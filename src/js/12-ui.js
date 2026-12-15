@@ -98,7 +98,7 @@ function renderPanel(force){
     const D=UD[e.type],a=armOf(e);const st={idle:'대기 중',move:'이동 중',amove:'공격 이동 중',attack:'전투 중',gather:'채집 중: '+(RN[e.gtype]||''),return:'자원 운반 중',build:'건설 중',enter:'주둔하러 가는 중',trade:'교역 중'}[e.state];
     const bon=D.bonus?Object.keys(D.bonus).map(k=>CLS_N[k]+' +'+D.bonus[k]).join(', '):'';
     const atk=D.noAtk?'없음':D.siege?`건물 ${D.siege}`:atkOf(e)+(D.at==='p'?' (원거리)':'');
-    const hero=D.hero?`<img class="portrait" src="art/heroes/${D.img}.webp" alt="${D.name} 초상화">`:uicon(e.type)?`<img class="uicon" src="art/icons/${e.type}.webp" alt="">`:'';
+    const hero=D.portrait?`<img class="portrait foe" src="art/${D.portrait}.webp" alt="${D.name} 초상화">`:D.hero?`<img class="portrait" src="art/heroes/${D.img}.webp" alt="${D.name} 초상화">`:uicon(e.type)?`<img class="uicon" src="art/icons/${e.type}.webp" alt="">`:'';
     info.innerHTML=tt(`${hero}<h3>${D.name}${D.hero?' <span class="herotag">영웅</span>':''}${own}</h3><div class="hpbar"><b style="width:${e.hp/e.maxHp*100}%"></b></div><div class="stats"><span>체력 <b>${Math.ceil(e.hp)}/${e.maxHp}</b></span><span>공격 <b>${atk}</b></span><span>방어 <b>${a[0]}/${a[1]}</b></span><span>사거리 <b>${D.at==='p'?rangeOf(e):'근접'}</b></span>${bon?`<span>추가 피해 <b>${bon}</b></span>`:''}${e.carry.n>0?`<span>운반 <b>${Math.floor(e.carry.n)} ${RN[e.carry.t]}</b></span>`:''}</div><div class="sub">${st} · ${D.desc}</div>`);if(D.hero)info.insertAdjacentHTML('beforeend',`<div class="sub">${D.bio}</div><div class="sub"><b>늘 켜진 효과</b> ${D.aura.txt} · <b>기술 「${D.skill.name}」</b> ${skillReady(e)?'준비됨 (F)':Math.ceil(e.skT-G.t)+'초 뒤'} — ${D.skill.txt}</div>`);return;
   }
   const D=BD[e.type];
