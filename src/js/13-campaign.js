@@ -104,7 +104,7 @@ const campOpen=(i,list=SCN)=>i===0||campCleared().includes(list[i-1].id)||campCl
 function startMission(i,civ,list=SCN){
   const m=list[i],np=m.opt.np;
   const opt=Object.assign({diff:'normal',teams:'custom'},m.opt,{teamList:m.opt.teamList||Array.from({length:np},()=>'solo'),
-    civs:Array.from({length:np},(_,o)=>o===0?(m.civ||civ||'random'):'random'),scn:m.id},m.set==='civ'?{rules:'civ',dip:'off'}:{});
+    civs:Array.from({length:np},(_,o)=>o===0?(m.civ||civ||'random'):'random'),scn:m.id},m.set==='civ'?{rules:'civ',dip:m.dip||'off'}:{});
   toastsEl.innerHTML='';overlay.hidden=true;started=true;newGame(opt);resize();
   toast('임무: '+m.name);
 }

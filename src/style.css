@@ -293,3 +293,9 @@ body.touch .qi{padding:6px 10px;font-size:13px}
 .card.story h1{margin:2px 0 8px}
 .card.story p{margin:4px 0;line-height:1.6}
 @media (max-width:520px){.card.story .portrait{width:64px;height:86px}}
+.card.story .civpick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.card.story .civpick label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px;cursor:pointer;font-size:13px}
+.card.story .civpick input{position:absolute;opacity:0;pointer-events:none}
+.card.story .civpick img{width:26px;height:26px;object-fit:contain}
+.card.story .civpick label:has(input:checked){border-color:var(--brass);background:color-mix(in srgb,var(--brass) 18%,transparent)}
+.card.story .civpick label:has(input:focus-visible){outline:2px solid var(--brass)}

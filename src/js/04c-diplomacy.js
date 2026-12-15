@@ -10,7 +10,7 @@ const moodName=m=>m===null||m===undefined?'':m>=0.62?'호전적':m<=0.38?'평화
 const dipName=o=>{if(o===0)return'우리';const c=civOf(o);if(!c)return nameOf(o);const n=c.short||c.name;return G.players.some((P,i)=>i!==o&&P.civ===G.players[o].civ)?OWN[o].name.split(' ')[0]+' '+n:n};
 const DST_N={war:'전쟁 중',peace:'평화',ally:'동맹'};
 function dipInit(opt,np){
-  if(!LINES||opt.dip==='off'||opt.scn||!G.team.every(t=>t>=100))return null;
+  if(!LINES||opt.dip==='off'||opt.scn&&opt.dip!=='on'||!G.team.every(t=>t>=100))return null;
   const M=v=>Array.from({length:np},()=>Array(np).fill(v));
   const mood=G.players.map((P,i)=>i?Math.max(0.05,Math.min(0.95,(DIP_MOOD[P.civ]??0.5)+(Math.random()-.5)*0.5)):null);
   {let k=1;for(let i=2;i<np;i++)if(mood[i]>mood[k])k=i;if(mood[k]<0.65)mood[k]=+(0.65+Math.random()*0.2).toFixed(2)} // at least one hawk

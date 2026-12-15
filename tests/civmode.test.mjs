@@ -387,3 +387,42 @@ test('historical campaign: Thermopylae has one pass through the sea; the pyramid
     assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });
+
+test('historical campaign 4–8: each mission starts; river sweep, ger, palisade, final civ choice with diplomacy', { timeout: 180_000 }, async () => {
+  const g = await openGame();
+  try {
+    const r = await g.ev(() => {
+      const R = __rts, out = {};
+      out.ids = R.civCampaign();
+      // 4. 살수대첩: Sui soldiers on a ford are swept away
+      R.civMission(3); let G = R.G; const S = G.scn, f = S.fords[0], h = G.units.find((u) => u.type === 'hero_eulji');
+      h.x = (f.x - 2) * 32; h.y = f.y * 32;
+      const sui = []; for (let i = 0; i < 6; i++) sui.push(R.spawn('militia', 1, f.x + (i % 3) * 0.5, f.y + Math.floor(i / 3) * 0.5));
+      out.fordOpen = !G.water[Math.floor(f.y) * 64 + Math.floor(f.x)];
+      R.useSkill(h); R.step(1); out.swept = S.swept; out.names4 = G.names[1];
+      // 5. 동남풍: two heroes, enemy towers
+      R.civMission(4); G = R.G; out.east = [!!G.units.find((u) => u.type === 'hero_zhuge'), !!G.units.find((u) => u.type === 'hero_guanyu'), G.blds.filter((b) => b.owner === 1 && b.type === 'tower').length];
+      R.step(20);
+      // 6. 초원의 통일: folding the ger counts
+      R.civMission(5); G = R.G; out.np6 = G.np; const tc = G.blds.find((b) => b.owner === 0 && b.type === 'tc'); R.foldGer(tc); R.step(2);
+      out.folded = G.scn.done.includes(0);
+      // 7. 나가시노: a palisade with openings
+      R.civMission(6); G = R.G; out.walls = G.blds.filter((b) => b.owner === 0 && b.type === 'wall').length;
+      out.path = !!R.pathOk(G.units.find((u) => u.owner === 1 && u.type === 'villager') || G.units.find((u) => u.owner === 1), G.blds.find((b) => b.owner === 0 && b.type === 'tc'));
+      R.step(70); out.charge = G.scn.w.length >= 1;
+      return out;
+    });
+    assert.equal(r.ids.length, 8);
+    assert.ok(r.fordOpen); assert.ok(r.swept >= 4, `swept ${r.swept}`); assert.equal(r.names4, '수나라');
+    assert.deepEqual(r.east, [true, true, 3]);
+    assert.equal(r.np6, 5); assert.ok(r.folded);
+    assert.ok(r.walls >= 15, `walls ${r.walls}`); assert.ok(r.path); assert.ok(r.charge);
+    // 8. 마지막 시험: pick a civilization on the story screen; diplomacy is on
+    await g.ev(() => { localStorage.setItem('dawn.campaign', JSON.stringify({ cleared: ['c-david', 'c-thermo', 'c-pyramid', 'c-salsu', 'c-eastwind', 'c-steppe', 'c-nagashino'] })); __rts.civStory(7); });
+    await g.page.click('.civpick label:has(input[value=japan])');
+    await g.page.click('#st-go');
+    const f = await g.ev(() => ({ civ: __rts.G.players[0].civ, dip: !!__rts.G.dip, np: __rts.G.np, scn: __rts.G.scn.id }));
+    assert.deepEqual(f, { civ: 'japan', dip: true, np: 4, scn: 'c-final' });
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
