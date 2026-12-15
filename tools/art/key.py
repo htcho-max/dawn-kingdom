@@ -66,5 +66,17 @@ for p in sorted(glob.glob(os.path.join(SRC, '*.png'))):
         d = os.path.join(OUT, 'icons'); os.makedirs(d, exist_ok=True)
         c = img.crop(bbox); s = max(c.size); sqi = Image.new('RGBA', (s, s)); sqi.paste(c, ((s - c.width) // 2, (s - c.height) // 2))
         sqi.resize((128, 128), Image.LANCZOS).save(os.path.join(d, name[5:] + '.webp'), quality=88, method=6)
+    elif name.startswith('bld_'):                               # civ buildings: base + team-colour mask
+        d = os.path.join(OUT, 'blds'); os.makedirs(d, exist_ok=True)
+        c = img.crop(bbox); a = np.asarray(c).astype(np.float32)
+        r, g, b_, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+        w = np.clip((np.minimum(r, b_) - g - 50) / 80, 0, 1) * (np.minimum(r, b_) > 90)   # how magenta (team colour) a pixel is
+        v = np.clip(np.maximum(r, b_) * 1.1, 0, 255)                                          # its shading
+        out = a.copy()
+        for k in range(3): out[..., k] = a[..., k] * (1 - w) + v * w
+        base = Image.fromarray(out.astype(np.uint8), 'RGBA'); W2 = 512; H2 = round(c.height * W2 / c.width)
+        base.resize((W2, H2), Image.LANCZOS).save(os.path.join(d, name[4:] + '.webp'), quality=86, method=6)
+        m = np.zeros_like(a); m[..., :3] = 255; m[..., 3] = w * al
+        Image.fromarray(m.astype(np.uint8), 'RGBA').resize((W2, H2), Image.LANCZOS).save(os.path.join(d, name[4:] + '_m.webp'), quality=90, method=6)
     report.append(f'{name} bbox={bbox}')
 print('\n'.join(report))

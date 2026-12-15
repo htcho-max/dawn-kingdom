@@ -81,10 +81,12 @@ function drawBld(b){
     ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(r[0],r[1]);ctx.lineTo(q2[0],q2[1]);ctx.stroke();
     return;
   }
-  ctx.drawImage(s.c,a.x-s.ox,a.y-s.oy,s.w,s.h);
+  const ci=b.type==='tc'&&RULES==='civ'&&civOf(b.owner)?civBld('tc',G.players[b.owner].civ,b.owner):null;
+  if(ci){const w=(b.w+b.h)*32*1.06,h=w*ci.height/ci.width;ctx.drawImage(ci,a.x-w/2,a.y+16*(b.w+b.h)-h+3,w,h)}
+  else ctx.drawImage(s.c,a.x-s.ox,a.y-s.oy,s.w,s.h);
   const P=(u,v,z)=>[a.x+32*(u-v),a.y+16*(u+v)-(z||0)];
   const tm=performance.now()/1000;
-  if(b.type==='tc'){
+  if(b.type==='tc'&&!ci){
     const p=P(1.5,1.5,74);ctx.strokeStyle='#3a2a1a';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(p[0],p[1]+8);ctx.lineTo(p[0],p[1]-12);ctx.stroke();
     const f=Math.sin(tm*4+b.id)*2;ctx.fillStyle=O.c;ctx.beginPath();ctx.moveTo(p[0],p[1]-12);ctx.quadraticCurveTo(p[0]+8,p[1]-14+f,p[0]+15,p[1]-9+f);ctx.lineTo(p[0],p[1]-5);ctx.fill();
   }else if(b.type==='blacksmith'){
@@ -98,6 +100,17 @@ function drawBld(b){
     ctx.fillStyle='#3a2614';ctx.beginPath();ctx.arc(c[0],c[1],2.2,0,7);ctx.fill();
   }
   if(b.hp<b.maxHp*0.35){const p=P(b.w*0.55,b.h*0.55,BH[b.type]*0.6);for(let i=0;i<3;i++){const fl=Math.sin(tm*14+i*2)*2;ctx.fillStyle=i?'rgba(255,200,60,.85)':'rgba(240,90,30,.85)';ctx.beginPath();ctx.ellipse(p[0]+(i-1)*5,p[1]-3-fl,2.5,5+fl,0,0,7);ctx.fill()}}
+}
+// 문명의 시대 building pictures (art/blds): the magenta parts are recoloured with the owner's colour
+const CIVB={};
+function civBld(type,civ,owner){
+  const k=type+'_'+civ;let e=CIVB[k];
+  if(!e){e=CIVB[k]={b:new Image(),m:new Image(),c:{}};e.b.src=`art/blds/${k}.webp`;e.m.src=`art/blds/${k}_m.webp`}
+  if(!(e.b.complete&&e.b.naturalWidth&&e.m.complete&&e.m.naturalWidth))return null;
+  if(!e.c[owner]){const W=e.b.naturalWidth,H=e.b.naturalHeight,c=document.createElement('canvas'),t=document.createElement('canvas');c.width=t.width=W;c.height=t.height=H;
+    const x=c.getContext('2d'),y=t.getContext('2d');y.drawImage(e.m,0,0);y.globalCompositeOperation='source-in';y.fillStyle=OWN[owner].c;y.fillRect(0,0,W,H);
+    x.drawImage(e.b,0,0);x.globalCompositeOperation='multiply';x.drawImage(t,0,0);x.globalCompositeOperation='destination-in';x.drawImage(e.b,0,0);e.c[owner]=c}
+  return e.c[owner];
 }
 function drawFarm(b,a){
   const P=(u,v,z)=>[a.x+32*(u-v),a.y+16*(u+v)-(z||0)];
