@@ -30,7 +30,7 @@ function deserialize(str){
   G.dip=S.dip||null;if(G.dip)G.dip.acc=0;dipToggle(false);
   if(S.road)for(let i=0;i<N;i++)G.road[i]=S.road.charCodeAt(i)===49?1:0;
   for(let i=0;i<N;i++){G.exp[i]=S.exp.charCodeAt(i)===49?1:0;if(S.water.charCodeAt(i)===49){G.water[i]=1;G.block[i]=WATER;G.place[i]=WATER}}
-  G.hist=S.hist||null;G.guide=S.guide||0;G.scn=S.scn&&SCN_BY[S.scn.id]!==undefined?S.scn:null;
+  G.hist=S.hist||null;G.guide=S.guide||0;G.scn=S.scn&&scnFind(S.scn.id)?S.scn:null;G.names=G.scn?scnDef().names||null:null;
   S.players.forEach((q,i)=>{const P=G.players[i];Object.assign(P,{civ:q.civ||null,heroT:q.heroT||null,ageT:q.ageT||[],outT:q.outT,out:!!q.out,food:q.food,wood:q.wood,gold:q.gold,age:q.age,tech:new Set(q.tech),m:q.m,price:q.price||{food:100,wood:100}})});
   const byId=new Map();
   for(const [id,sub,tx,ty,amt,max,v] of S.res){const r=placeRes(sub,tx,ty,amt);if(!r)continue;r.id=id;r.max=max;r.v=v;byId.set(id,r)}

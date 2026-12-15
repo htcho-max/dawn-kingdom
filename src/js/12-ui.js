@@ -38,7 +38,7 @@ function commandsFor(){
     cmds.push({label:'기술: '+S.name,img:UD[h.type].img,cost:{},key:'F',tip:S.txt+` (다시 쓰기까지 ${S.cd}초)`,run:()=>useSkill(h),ok:()=>skillReady(h)})}}
   {const gc=own.find(u=>u.type==='gercart');if(gc)cmds.push({label:'게르 펼치기',cost:{},tip:'이 자리에 마을회관을 다시 세웁니다.',run:()=>unfoldGer(gc),ok:()=>true})}
   if(own.some(u=>u.type==='villager')){
-    for(const t of BUILD_PAGES[buildPage]){const lock=BD[t].age>P.age;cmds.push({label:BD[t].name,cost:BD[t].cost,lock:lock?AGE_N[BD[t].age]:null,tip:BD[t].desc,run:()=>startPlace(t),ok:()=>!lock&&afford(0,BD[t].cost)})}
+    for(const t of BUILD_PAGES[buildPage]){const ba=bldAge(t),lock=ba>P.age;cmds.push({label:BD[t].name,cost:BD[t].cost,lock:lock?AGE_N[ba]:null,tip:BD[t].desc,run:()=>startPlace(t),ok:()=>!lock&&afford(0,BD[t].cost)})}
     const nav=(label,pg,tip)=>cmds.push({label,cost:{},nav:true,tip,run:()=>{buildPage=pg;renderPanel(true)},ok:()=>true});
     if(buildPage===0)nav('군사 ▸',1,'병영·대장간·마구간·공성 작업장');
     if(buildPage===1){nav('방어 ▸',2,'감시탑·성벽·성문·성');nav('◂ 경제',0,'집·농장·자원 건물·시장')}
@@ -81,7 +81,7 @@ function renderPanel(force){
   curCmds.forEach((c,i)=>{curBtns[i].disabled=!c.ok()});
   const info=$('#info-main');
   renderQueue(sel.length===1?e0:null);
-  if(!sel.length&&scnDef()){const m=scnDef();info.innerHTML=tt(`<h3>임무 ${SCN_BY[m.id]+1} · ${m.name}</h3><div class="sub">${m.brief}</div>${civOf(0)?`<div class="sub civline"><b>${civOf(0).name}</b> · ${civDesc(G.players[0].civ)}</div>`:''}`);return}
+  if(!sel.length&&scnDef()){const m=scnDef();info.innerHTML=tt(`<h3>임무 ${scnFind(m.id).i+1} · ${m.name}</h3><div class="sub">${m.brief}</div>${civOf(0)?`<div class="sub civline"><b>${civOf(0).name}</b> · ${civDesc(G.players[0].civ)}</div>`:''}`);return}
   if(!sel.length){info.innerHTML=tt(`<h3>새벽의 왕국</h3><div class="sub">일꾼을 선택하고 나무·열매·금광을 우클릭해 자원을 모으세요. 드래그로 여러 유닛을 고르고, 적을 우클릭하면 공격합니다.</div><div class="stats"><span>지형 <b>${(MTYPES[G.mtype]||MTYPES.grass).name}</b></span><span>시대 <b>${AGE_N[P.age]}</b></span><span>목표 <b>${G.dip?'정복'+(G.opt.wonderWin!==false?' 또는 불가사의':'')+' · 외교(D)':(G.team.some((t,o)=>o&&ally(0,o))?'상대 팀':'다른 부족')+' 마을회관 모두 파괴'}</b></span></div><div class="roster">${G.players.map((q,o)=>`<span class="chip${q.out?' out':''}"><i class="dot" style="background:${OWN[o].c}"></i>${nameOf(o)}${teamTag(o)?' · '+teamTag(o):''}${o?' · '+DIFF[G.aiDiff[o]].name:''} · ${q.out?'멸망':AGE_N[q.age].replace(' 시대','')}</span>`).join('')}</div>`);return}
   const e=e0;
   if(sel.length>1){
@@ -138,8 +138,8 @@ let guideHidden=null,guideSig='';
 function renderGuide(){
   const el=$('#guide');if(!G||!started||G.over){el.hidden=true;return}
   if(guideHidden===null){try{const v=localStorage.getItem('dawn.guideHidden');guideHidden=v===null?W<720:v==='1'}catch(e){guideHidden=W<720}}
-  if(RULES==='civ'){el.hidden=true;return}
   if(G.scn){el.hidden=false;el.style.top=(topH+10)+'px';renderScnGuide(el);return}
+  if(RULES==='civ'){el.hidden=true;return}
   G.guide=G.guide||0;
   while(G.guide<GUIDE.length-1&&GUIDE[G.guide].done()){toast('목표 달성: '+GUIDE[G.guide].t);play('research');G.guide++}
   el.hidden=false;el.style.top=(topH+10)+'px';

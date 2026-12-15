@@ -94,21 +94,24 @@ const SCN=[
     check(S){return null}},
 ];
 const SCN_BY=Object.fromEntries(SCN.map((m,i)=>[m.id,i]));
-const scnDef=()=>G&&G.scn?SCN[SCN_BY[G.scn.id]]:null;
+// classic missions (SCN) and 문명의 시대 missions (CSCN, 13b-civcamp.js) share this engine
+function scnFind(id){for(const list of [SCN,CSCN]){const i=list.findIndex(m=>m.id===id);if(i>=0)return{m:list[i],list,i}}return null}
+const scnDef=()=>{if(!G||!G.scn)return null;const f=scnFind(G.scn.id);return f?f.m:null};
 function campLoad(){try{return JSON.parse(localStorage.getItem('dawn.campaign')||'{}')}catch(e){return{}}}
 function campSave(c){try{localStorage.setItem('dawn.campaign',JSON.stringify(c))}catch(e){}}
 const campCleared=()=>campLoad().cleared||[];
-const campOpen=i=>i===0||campCleared().includes(SCN[i-1].id)||campCleared().includes(SCN[i].id);
-function startMission(i,civ){
-  const m=SCN[i],np=m.opt.np;
+const campOpen=(i,list=SCN)=>i===0||campCleared().includes(list[i-1].id)||campCleared().includes(list[i].id);
+function startMission(i,civ,list=SCN){
+  const m=list[i],np=m.opt.np;
   const opt=Object.assign({diff:'normal',teams:'custom'},m.opt,{teamList:m.opt.teamList||Array.from({length:np},()=>'solo'),
-    civs:Array.from({length:np},(_,o)=>o===0?(m.civ||civ||'random'):'random'),scn:m.id});
+    civs:Array.from({length:np},(_,o)=>o===0?(m.civ||civ||'random'):'random'),scn:m.id},m.set==='civ'?{rules:'civ',dip:'off'}:{});
   toastsEl.innerHTML='';overlay.hidden=true;started=true;newGame(opt);resize();
   toast('임무: '+m.name);
 }
 function scnInit(opt){
-  const m=SCN[SCN_BY[opt.scn]];if(!m)return;
-  G.scn={id:m.id,done:[]};
+  const f=scnFind(opt.scn);if(!f)return;const m=f.m;
+  G.scn={id:m.id,done:[]};G.names=m.names||null;
+  for(const o of m.noHero||[])if(G.ais[o])G.ais[o].noHero=true;
   for(const o of m.passive||[])if(G.ais[o])G.ais[o].noWave=true;
   for(const o in m.armyCap||{})if(G.ais[o])G.ais[o].armyCap=m.armyCap[o];
   if(m.setup)m.setup(G.scn);
@@ -131,7 +134,7 @@ function renderScnGuide(el){
   const vis=m.goals.map((g,i)=>[g,i]).filter(([g])=>!g.show||g.show(S));
   const timer=left!==null?`<div class="gtimer${left<60?' warn':''}">남은 시간 <b>${fmtT(left)}</b></div>`:'';
   el.innerHTML=guideHidden?`<button class="gbtn" id="g-open" aria-expanded="false">임무 · ${m.name}${left!==null?' · '+fmtT(left):''}</button>`
-    :`<div class="ghead"><span>임무 ${SCN_BY[m.id]+1} · ${m.name}</span><button class="gx" id="g-close" aria-label="목표 접기">접기</button></div>${timer}
+    :`<div class="ghead"><span>임무 ${scnFind(m.id).i+1} · ${m.name}</span><button class="gx" id="g-close" aria-label="목표 접기">접기</button></div>${timer}
       <ul class="goals">${vis.map(([g,i])=>`<li class="${S.done.includes(i)?'ok':''}"><span aria-hidden="true">${S.done.includes(i)?'✓':'○'}</span>${g.t}${g.t==='적 자원 창고 3곳 파괴'?` (${S.drops||0}/3)`:g.t==='적 일꾼 10명 처치'?` (${S.vk||0}/10)`:''}</li>`).join('')}</ul>`;
   const set=v=>{guideHidden=v;try{localStorage.setItem('dawn.guideHidden',v?'1':'0')}catch(e){}guideSig=''};
   const o=$('#g-open'),c=$('#g-close');if(o)o.onclick=()=>set(false);if(c)c.onclick=()=>set(true);

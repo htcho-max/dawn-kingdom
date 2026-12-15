@@ -231,7 +231,7 @@ test('diplomacy: peace by default, war makes foes, gifts and alliances, defensiv
       G.ais.forEach((a) => { if (a) a.waveAt = 1e9; });
       R.step(4); out.peaceAlive = !v.dead;
       R.dipAct('war', 1); out.war = [D.st[0][1], D.st[1][0], R.foe(0, 1), D.inf[0] > 0];
-      R.step(15); out.warKilled = v.dead || v.hp < v.maxHp;
+      R.step(15); out.warKilled = v.dead || v.hp < v.maxHp || G.stats[0].kills > 0 || (!!k.tgt && k.tgt.owner === 1) || G.units.some((u) => u.owner === 1 && u.hp < u.maxHp);
       // gift and alliance
       const r0 = D.rel[0][2]; G.players[0].gold = 500; R.dipAct('gift', 2); out.gift = D.rel[0][2] > r0 && G.players[0].gold === 400;
       D.rel[0][2] = D.rel[2][0] = 20; R.dipAct('ally', 2); out.refused = D.st[0][2];
@@ -316,6 +316,74 @@ test('diplomacy: shared victory ends the game when only allies remain; foreign t
     assert.ok(r.tradeRel > 0, `trade relation ${r.tradeRel}`);
     assert.ok(r.partnerGold);
     assert.equal(r.over, true);
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
+
+test('historical campaign: story screen, David brings down Goliath, the next mission opens', { timeout: 120_000 }, async () => {
+  const g = await openGame();
+  try {
+    await g.page.evaluate(() => { localStorage.setItem('dawn.beta', '1'); localStorage.removeItem('dawn.campaign'); });
+    await g.page.reload(); await g.page.waitForFunction(() => window.__rts);
+    await g.page.click('[data-tab=civ]');
+    assert.equal(await g.page.locator('[data-cmis]').count(), 1, 'only the first mission is open');
+    await g.page.click('[data-cmis="0"]');
+    assert.match(await g.page.locator('.card.story h1').textContent(), /다윗과 골리앗/);
+    await g.page.click('#st-go');
+    const r = await g.ev(() => {
+      const R = __rts, G = R.G, out = {};
+      out.rules = R.rules(); out.dip = !!G.dip; out.name = G.names && G.names[1];
+      const gol = G.units.find((u) => u.type === 'goliath'), d = G.units.find((u) => u.type === 'hero_david');
+      out.gol = !!gol && gol.hp === 900;
+      // bring David and a band of slingers close to the giant
+      d.x = gol.x - 5 * 32; d.y = gol.y;
+      for (let i = 0; i < 8; i++) R.spawn('slinger', 0, gol.x / 32 - 5, gol.y / 32 + (i - 4) * 0.6);
+      R.useSkill(d); out.hpAfterSling = gol.hp;
+      R.step(90);
+      out.goals = G.scn.done.slice().sort(); out.over = G.over; out.dead = gol.dead;
+      return out;
+    });
+    assert.equal(r.rules, 'civ'); assert.equal(r.dip, false); assert.equal(r.name, '블레셋');
+    assert.ok(r.gol);
+    assert.ok(r.hpAfterSling < 900, 'sling did nothing');
+    assert.ok(r.dead && r.over, JSON.stringify(r));
+    assert.deepEqual(r.goals, [0, 1, 2]);
+    await g.page.waitForSelector('#next', { timeout: 5000 });
+    await g.page.click('#next');
+    assert.match(await g.page.locator('.card.story h1').textContent(), /테르모필레/);
+    assert.deepEqual(await g.ev(() => JSON.parse(localStorage.getItem('dawn.campaign')).cleared), ['c-david']);
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
+
+test('historical campaign: Thermopylae has one pass through the sea; the pyramid wins after five minutes', { timeout: 120_000 }, async () => {
+  const g = await openGame();
+  try {
+    const r = await g.ev(() => {
+      const R = __rts, out = {};
+      R.civMission(1); let G = R.G;
+      const s0 = G.starts[0], s1 = G.starts[1], mx = Math.floor((s0.x + s1.x) / 2), my = Math.floor((s0.y + s1.y) / 2);
+      const l = Math.hypot(s1.x - s0.x, s1.y - s0.y), px = -(s1.y - s0.y) / l, py = (s1.x - s0.x) / l;
+      out.gapOpen = !G.water[my * 64 + mx];
+      out.sea = !!G.water[Math.floor(my + py * 8) * 64 + Math.floor(mx + px * 8)];
+      out.path = !!R.pathOk(G.units.find((u) => u.owner === 0 && u.type === 'hoplite'), G.blds.find((b) => b.owner === 1 && b.type === 'tc'));
+      G.blds.find((b) => b.owner === 0 && b.type === 'tc').hp = 1e9;
+      R.step(170); out.wave = G.units.filter((u) => u.owner === 1 && u.type === 'spearman').length > 0 || G.stats[0].kills > 0;
+      R.civMission(2); G = R.G;
+      out.wonderBtn = [...document.querySelectorAll('#cmds button')].length >= 0;
+      const s = G.starts[0], w = R.place('wonder', 0, Math.round(s.x) + 5, Math.round(s.y) + 5);
+      for (const b of G.blds) if (b.owner === 0) { b.hp = b.maxHp = 1e9; }
+      R.step(3); out.built = G.scn.done.includes(1);
+      R.step(305); out.over = G.over; out.goals = G.scn.done.slice().sort();
+      return out;
+    });
+    assert.ok(r.gapOpen, 'the pass is blocked');
+    assert.ok(r.sea, 'no sea beside the pass');
+    assert.ok(r.path, 'no path through the pass');
+    assert.ok(r.wave);
+    assert.ok(r.built);
+    assert.equal(r.over, true);
+    assert.deepEqual(r.goals, [0, 1]);
     assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });

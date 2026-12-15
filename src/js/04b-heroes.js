@@ -51,10 +51,10 @@ function useSkill(h){
   else if(S.id==='blade'){for(const e of G.units)if(foe(h.owner,e.owner)&&!e.dead&&!e.gar&&Math.hypot(e.x-h.x,e.y-h.y)<=2.2*T)damage(e,40,h)}
   else if(S.id==='nitou'){const f=eff(h);f.rapidT=G.t+8;f.rushT=G.t+8}
   else if(S.id==='thermo'){for(const u of G.units)if(u.owner===h.owner&&near(u))eff(u).guardT=G.t+15}
-  else if(S.id==='convert'){let best=null,bd=R;for(const e of G.units){if(e.dead||e.gar||!foe(h.owner,e.owner)||UD[e.type].hero||UD[e.type].cls==='siege'||e.type==='gercart')continue;const d=Math.hypot(e.x-h.x,e.y-h.y);if(d<bd){bd=d;best=e}}
+  else if(S.id==='convert'){let best=null,bd=R;for(const e of G.units){if(e.dead||e.gar||!foe(h.owner,e.owner)||UD[e.type].hero||UD[e.type].boss||UD[e.type].cls==='siege'||e.type==='gercart')continue;const d=Math.hypot(e.x-h.x,e.y-h.y);if(d<bd){bd=d;best=e}}
     if(!best){h.skT=G.t+5;if(h.owner===0)toast('가까이에 데려올 적이 없습니다',true);return false}
     const was=best.owner;best.owner=h.owner;stopU(best);G.stats[h.owner].kills++;G.stats[was].lost++;if(was===0||h.owner===0)toast(UD[best.type].name+(h.owner===0?'이(가) 우리 편이 되었습니다':'을(를) 빼앗겼습니다'),h.owner!==0)}
-  else if(S.id==='sling'){const rank=e=>UD[e.type].hero?3:UD[e.type].cls==='siege'?2:UD[e.type].cls==='cav'?1:0;let best=null,bs=-1,bd=1e9;
+  else if(S.id==='sling'){const rank=e=>UD[e.type].hero||UD[e.type].boss?3:UD[e.type].cls==='siege'?2:UD[e.type].cls==='cav'?1:0;let best=null,bs=-1,bd=1e9;
     for(const e of G.units){if(e.dead||e.gar||!foe(h.owner,e.owner))continue;const d=Math.hypot(e.x-h.x,e.y-h.y);if(d>8*T)continue;const r=rank(e);if(r>bs||(r===bs&&d<bd)){bs=r;bd=d;best=e}}
     if(!best){h.skT=G.t+5;if(h.owner===0)toast('물맷돌을 던질 적이 없습니다',true);return false}
     G.proj.push({x0:h.x,y0:h.y,z0:14,x1:best.x,y1:best.y,z1:10,t:0,d:bd/500,stone:true});damage(best,200,h)}
@@ -75,7 +75,7 @@ function useSkill(h){
 }
 // AI: call heroes when the age allows, use the skill in a crowd, pull back when hurt
 function aiHeroCall(o,tc,saving){
-  const C=civOf(o);if(!C||!C.heroes)return false;
+  const C=civOf(o);if(!C||!C.heroes||(G.ais[o]&&G.ais[o].noHero))return false;
   const P=G.players[o];
   for(const t of C.heroes){if(UD[t].age>P.age||heroState(o,t)!=='ok'||saving)continue;
     if(afford(o,UD[t].cost)&&tc.queue.length<3){queueItem(tc,t);return false}

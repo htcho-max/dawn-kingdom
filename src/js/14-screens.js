@@ -40,6 +40,8 @@ function civTabHTML(){
   const R=RULESETS.civ,pref=(()=>{try{return JSON.parse(localStorage.getItem('dawn.civsetup')||'{}')}catch(e){return{}}})();
   const mine=R.CIV[pref.civ]?pref.civ:Object.keys(R.CIV)[0];
   return`<div class="civbanner"><img src="art/scenes/title.webp" alt=""><div><b>문명의 시대</b><span>베타 · 7개 문명, 영웅 14명, 고대부터 근대까지, 외교</span></div></div>
+  ${civCampHTML()}
+  <h2>문명 대전</h2>
   <p class="lede">실제 문명을 골라 고대에서 시작합니다. 시대가 오르면 병사들이 새 무기를 받고, 마을회관에서 문명의 영웅을 부를 수 있습니다.</p>
   <h2>내 문명</h2>
   <div class="civcards" role="radiogroup" aria-label="내 문명">${Object.entries(R.CIV).map(([k,c])=>`<label class="civcard"><input type="radio" name="civ" value="${k}" ${k===mine?'checked':''}>
@@ -60,7 +62,7 @@ function civTabHTML(){
   <div class="row"><button class="go" id="cv-go">문명 대전 시작</button></div>`;
 }
 function wireCivTab(root){
-  const go=root.querySelector('#cv-go');if(!go)return;
+  const go=root.querySelector('#cv-go');if(!go)return;wireCivCamp(root);
   const npChk=()=>{const big=+$('#cv-size').value>=96,n=+$('#cv-np').value;$('#cv-npnote').hidden=big||n<=4};$('#cv-size').onchange=npChk;$('#cv-np').onchange=npChk;npChk();
   go.onclick=()=>{audioInit();const civ=(root.querySelector('input[name=civ]:checked')||{}).value,wonderWin=$('#cv-win').value==='1',np=+$('#cv-np').value,size=+$('#cv-size').value,diff=$('#cv-diff').value,mtype=$('#cv-mt').value,dip=$('#cv-dip').value;
     try{localStorage.setItem('dawn.civsetup',JSON.stringify({civ,np,size,diff,mtype,wonderWin,dip}))}catch(e){}
@@ -161,13 +163,13 @@ function togglePause(refresh){
 }
 function endGame(win,reason){
   if(G.over)return;G.over=true;placing=null;play(win?'win':'lose');recordHist();
-  const mis=scnDef(),mi=mis?SCN_BY[mis.id]:-1;if(mis&&win)campWin();
+  const mis=scnDef(),MF=mis?scnFind(mis.id):null,ML=MF?MF.list:SCN,civc=ML===CSCN,mi=MF?MF.i:-1;if(mis&&win)campWin();
   const s0=G.stats[0];$('#hint').hidden=true;$('#guide').hidden=true;
   const g0=G;setTimeout(()=>{if(G!==g0)return;overlay.hidden=false;toastsEl.innerHTML='';
     const rows=G.players.map((P,o)=>{const st=G.stats[o],at=P.ageT||[];
       const res=P.out?`멸망 ${fmtT(P.outT||G.t)}`:(ally(0,o)?(win?'승리':'패배'):(win?'—':'승리'));
       return`<tr${o===0?' class="me"':''}><th scope="row"><i class="dot" style="background:${OWN[o].c}"></i>${nameOf(o)}${civOf(o)?` <small>${civOf(o).short}</small>`:''}${teamTag(o)?` <small>${teamTag(o)}</small>`:''}</th><td>${res}</td><td>${at[1]!==undefined?fmtT(at[1]):'—'}</td><td>${at[2]!==undefined?fmtT(at[2]):'—'}</td><td>${st.kills}</td><td>${st.lost}</td><td>${st.gathered.toLocaleString('ko-KR')}</td><td>${st.trained}</td></tr>`}).join('');
-    const lede=mis?(win?`임무 「${mis.name}」을 마쳤습니다.${mi+1<SCN.length?' 다음 임무가 열렸습니다.':' 캠페인을 모두 마쳤습니다. 이 땅의 새벽은 당신의 것입니다.'}`:`임무 「${mis.name}」에 실패했습니다. ${reason||'마을회관을 잃었습니다.'}`):null;
+    const lede=mis?(win?`임무 「${mis.name}」을 마쳤습니다.${mi+1<ML.length?' 다음 임무가 열렸습니다.':civc?' 지금 준비된 역사 임무를 모두 마쳤습니다. 다음 임무는 곧 이어집니다.':' 캠페인을 모두 마쳤습니다. 이 땅의 새벽은 당신의 것입니다.'}`:`임무 「${mis.name}」에 실패했습니다. ${reason||'마을회관을 잃었습니다.'}`):null;
     overlay.innerHTML=`<div class="card wide"><h1>${mis?(win?'임무 완료':'임무 실패'):win?'승리':'패배'}</h1><p class="lede">${lede?lede:win?(G.np>2?'마지막 경쟁 부족까지 무너졌습니다. ':'적 마을회관이 무너졌습니다. ')+'이 땅은 이제 당신의 왕국입니다.':'마을회관을 잃었습니다. 아래 기록에서 군대와 경제가 어디서 벌어졌는지 확인해 보세요.'}</p>
     <div class="endstats"><div>경과 시간<b>${fmtT(G.t)}</b></div><div>모은 자원<b>${s0.gathered.toLocaleString('ko-KR')}</b></div><div>생산한 유닛<b>${s0.trained}</b></div><div>처치<b>${s0.kills}</b></div><div>잃은 유닛·건물<b>${s0.lost}</b></div></div>
     <h2>흐름</h2>
@@ -176,10 +178,10 @@ function endGame(win,reason){
     <div class="legend">${G.players.map((P,o)=>`<span><svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="${OWN[o].c}" stroke-width="${o?2:3}" stroke-dasharray="${DASH[o]}"/></svg>${nameOf(o)}</span>`).join('')}</div>
     <h2>부족별 기록</h2>
     <div class="tblwrap"><table class="rtable"><thead><tr><th scope="col">부족</th><th scope="col">결과</th><th scope="col">봉건</th><th scope="col">성주</th><th scope="col">처치</th><th scope="col">잃음</th><th scope="col">모은 자원</th><th scope="col">생산</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="row">${mis&&win&&mi+1<SCN.length?'<button class="go" id="next">다음 임무</button>':''}${mis?'<button class="ghost" id="retry">다시 도전</button>':''}<button class="${mis?'ghost':'go'}" id="again">${mis?'캠페인 목록':'다시 하기'}</button></div></div>`;
-    $('#again').onclick=()=>{G=null;showStart(mis?'camp':undefined)};
-    if($('#next'))$('#next').onclick=()=>startMission(mi+1);
-    if($('#retry'))$('#retry').onclick=()=>startMission(mi);
+    <div class="row">${mis&&win&&mi+1<ML.length?'<button class="go" id="next">다음 임무</button>':''}${mis?'<button class="ghost" id="retry">다시 도전</button>':''}<button class="${mis?'ghost':'go'}" id="again">${mis?'캠페인 목록':'다시 하기'}</button></div></div>`;
+    $('#again').onclick=()=>{G=null;showStart(mis?(civc?'civ':'camp'):undefined)};
+    if($('#next'))$('#next').onclick=()=>civc?civMissionStory(mi+1):startMission(mi+1);
+    if($('#retry'))$('#retry').onclick=()=>startMission(mi,null,ML);
     let metric='army';const tabs=[...overlay.querySelectorAll('.tabs button')];
     tabs.forEach(t=>t.onclick=()=>{metric=t.dataset.m;tabs.forEach(x=>x.setAttribute('aria-selected',x===t?'true':'false'));drawChart(metric)});
     drawChart(metric);

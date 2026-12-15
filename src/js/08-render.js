@@ -132,7 +132,8 @@ function drawUnit(u){
     const V=VARIANT[u.type],D0=UD[u.type];
     if(D0&&D0.hero){const p0=isoW(u.x,u.y),k=RAD[D0.cls]/6;ctx.strokeStyle='#f2c94c';ctx.lineWidth=2;ell(p0.x,p0.y+0.5,10*k,5*k);ctx.stroke();
       drawUnit(Object.assign(Object.create(u),{type:D0.base,rtype:u.type,px:true,hero:true},VARIANT_HERO[u.type]||{}));heroBanner(u);ctx.globalAlpha=1;return}
-    if(V){drawUnit(Object.assign(Object.create(u),{type:V[0],rtype:u.type,px:true},V[1]));ctx.globalAlpha=1;return}
+    if(V){const big=V[1].big,p0=big&&isoW(u.x,u.y);if(big){ctx.save();ctx.translate(p0.x,p0.y);ctx.scale(big,big);ctx.translate(-p0.x,-p0.y)}
+      drawUnit(Object.assign(Object.create(u),{type:V[0],rtype:u.type,px:true},V[1]));if(big){ctx.restore();heroBanner(u)}ctx.globalAlpha=1;return}
     if(u.type==='cannon'||u.type==='fieldgun'){drawCannon(u);ctx.globalAlpha=1;return}
     if(u.type==='gercart'){drawGer(u);ctx.globalAlpha=1;return}
     if(u.type==='hwacha'){drawHwacha(u);ctx.globalAlpha=1;return}
@@ -320,7 +321,7 @@ function drawCart(u){
   ctx.strokeStyle='#8a6440';ctx.lineWidth=0.9;ctx.beginPath();ctx.moveTo(x-2+Math.cos(g)*3,y-3.5+Math.sin(g)*3);ctx.lineTo(x-2-Math.cos(g)*3,y-3.5-Math.sin(g)*3);ctx.stroke();
 }
 // 문명의 시대 units drawn as a variant of an existing figure: [figure, flags]
-const VARIANT={manatarms:['militia',{ma:1}],pikeman:['spearman',{pk:1}],halberdier:['spearman',{pk:2}],crossbow:['archer',{xb:1}],musketeer:['archer',{gun:1}],
+const VARIANT={goliath:['militia',{ma:1,bc:'#5b4a2e',big:1.6}],manatarms:['militia',{ma:1}],pikeman:['spearman',{pk:1}],halberdier:['spearman',{pk:2}],crossbow:['archer',{xb:1}],musketeer:['archer',{gun:1}],
   cuirassier:['knight',{cu:1}],gaema:['knight',{gm:1}],keshik:['knight',{ks:1}],mangudai:['horsearcher',{mg:1}],
   bayonet:['spearman',{pk:1,bc:'#2f3e66'}],rifleman:['archer',{gun:1,bc:'#3a4f3a'}],dragoon:['scout',{dg:1}],
   chukonu:['archer',{xb:1,bc:'#8a2f2a'}],firelance:['spearman',{bc:'#8a3a2a'}],samurai:['militia',{bc:'#7a2e2e'}],ashigaru:['archer',{gun:1,bc:'#3b3b3b'}],

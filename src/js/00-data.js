@@ -13,7 +13,7 @@ const OWN=[
 // with diplomacy (문명의 시대) allies and enemies come from the relation table; otherwise from fixed teams
 const ally=(a,b)=>a===b||(!!G&&(G.dip?a!==undefined&&b!==undefined&&G.dip.st[a][b]==='ally':!!G.team&&G.team[a]!==undefined&&G.team[a]===G.team[b]));
 const foe=(a,b)=>a!==undefined&&b!==undefined&&!ally(a,b)&&(!G||!G.dip||G.dip.st[a][b]==='war');
-const nameOf=o=>o===0?'나':OWN[o].name;
+const nameOf=o=>o===0?'나':(G&&G.names&&G.names[o])||OWN[o].name;
 const MAPS={64:{name:'작은 땅',max:4},96:{name:'넓은 땅',max:6},128:{name:'광대한 땅',max:8}};
 const MTYPES={
   grass:{name:'초원',desc:'숲과 연못이 고르게 섞인 기본 지형',trees:1,ponds:1},
