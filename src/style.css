@@ -299,3 +299,6 @@ body.touch .qi{padding:6px 10px;font-size:13px}
 .card.story .civpick img{width:26px;height:26px;object-fit:contain}
 .card.story .civpick label:has(input:checked){border-color:var(--brass);background:color-mix(in srgb,var(--brass) 18%,transparent)}
 .card.story .civpick label:has(input:focus-visible){outline:2px solid var(--brass)}
+.cmd.hasu,.cmd.hasu:hover:not(:disabled){background-image:linear-gradient(90deg,rgba(36,45,64,.96) 30%,rgba(36,45,64,.35) 75%,rgba(36,45,64,0)),var(--ui);background-repeat:no-repeat;background-position:0 0,right 2px center;background-size:100% 100%,auto calc(100% - 4px)}
+.cmd.hasu .n,.cmd.hasu .c,.cmd.hasu .k{text-shadow:0 1px 2px #000,0 0 4px #000}
+#info-main .uicon{float:left;width:64px;height:64px;margin:0 10px 4px 0;object-fit:contain}

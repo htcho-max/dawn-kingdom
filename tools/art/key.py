@@ -62,5 +62,9 @@ for p in sorted(glob.glob(os.path.join(SRC, '*.png'))):
     elif name.startswith('wonder_'):
         d = os.path.join(OUT, 'wonders'); os.makedirs(d, exist_ok=True)
         c = img.crop(bbox); fit(c, 384, 512).save(os.path.join(d, name[7:] + '.webp'), quality=88, method=6)
+    elif name.startswith('icon_'):                              # unit icons for buttons: square, 128 px
+        d = os.path.join(OUT, 'icons'); os.makedirs(d, exist_ok=True)
+        c = img.crop(bbox); s = max(c.size); sqi = Image.new('RGBA', (s, s)); sqi.paste(c, ((s - c.width) // 2, (s - c.height) // 2))
+        sqi.resize((128, 128), Image.LANCZOS).save(os.path.join(d, name[5:] + '.webp'), quality=88, method=6)
     report.append(f'{name} bbox={bbox}')
 print('\n'.join(report))
