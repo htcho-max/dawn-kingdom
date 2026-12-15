@@ -81,7 +81,7 @@ function drawBld(b){
     ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(r[0],r[1]);ctx.lineTo(q2[0],q2[1]);ctx.stroke();
     return;
   }
-  const ci=b.type==='tc'&&RULES==='civ'&&civOf(b.owner)?civBld('tc',G.players[b.owner].civ,b.owner):null;
+  const ci=(b.type==='tc'||b.type==='castle')&&RULES==='civ'&&civOf(b.owner)?civBld(b.type,G.players[b.owner].civ,b.owner):null;
   if(ci){const w=(b.w+b.h)*32*1.06,h=w*ci.height/ci.width;ctx.drawImage(ci,a.x-w/2,a.y+16*(b.w+b.h)-h+3,w,h)}
   else ctx.drawImage(s.c,a.x-s.ox,a.y-s.oy,s.w,s.h);
   const P=(u,v,z)=>[a.x+32*(u-v),a.y+16*(u+v)-(z||0)];
