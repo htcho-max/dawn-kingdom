@@ -4,7 +4,7 @@ import { openGame } from '../tests/helpers.mjs';
 // RULES=civ node tools/arena.mjs a,b  → 문명의 시대 units (base = its tier-2 units)
 const civ = process.env.RULES === 'civ';
 const focus = (process.argv[2] || (civ ? 'chukonu,firelance,samurai,ashigaru,chariot,mameluke,hoplite,cataphract,slinger,gideon' : 'horsearcher,skirm,shield,camel,javelin')).split(',');
-const base = civ ? ['manatarms', 'pikeman', 'crossbow', 'knight', 'musketeer', 'halberdier', 'cuirassier'] : ['militia', 'spearman', 'archer', 'scout', 'knight', 'longbow'];
+const base = process.env.BASE ? process.env.BASE.split(',') : civ ? ['manatarms', 'pikeman', 'crossbow', 'knight', 'musketeer', 'halberdier', 'cuirassier'] : ['militia', 'spearman', 'archer', 'scout', 'knight', 'longbow'];
 const reps = +(process.env.REPS || 4);
 const g = await openGame();
 const res = await g.ev(({ focus, base, civ, reps }) => {
@@ -16,7 +16,7 @@ const res = await g.ev(({ focus, base, civ, reps }) => {
       __rts.newGame({ rules: civ ? 'civ' : 'classic', size: 96, np: 2, layout: 'ring', mtype: 'desert', civs: [null, null], dip: 'off' }); const G = __rts.G;
       for (const r of G.res) if (r.tx > 30 && r.tx < 66 && r.ty > 30 && r.ty < 66) { r.dead = true; for (let y = r.ty; y < r.ty + r.h; y++) for (let x = r.tx; x < r.tx + r.w; x++) { G.block[y * 96 + x] = null; G.place[y * 96 + x] = null; } }
       for (let i = 0; i < 96 * 96; i++) { const x = i % 96, y = (i / 96) | 0; if (x > 30 && x < 66 && y > 30 && y < 66 && G.block[i] && G.block[i].kind === 'water') { G.block[i] = null; G.place[i] = null; } }
-      G.res = G.res.filter((r) => !r.dead); for (const P of G.players) P.age = 2;
+      G.res = G.res.filter((r) => !r.dead); if (G.hgt) G.hgt.fill(0); for (const P of G.players) P.age = 2;
       G.blds.forEach((b) => { b.cd = 1e9; }); G.units.forEach((u) => (u.dead = true)); G.units = [];
       const nA = Math.max(1, Math.round(1200 / cost(A))), nB = Math.max(1, Math.round(1200 / cost(B)));
       const ua = [], ub = [];

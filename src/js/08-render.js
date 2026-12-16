@@ -13,6 +13,13 @@ function bakeTerrain(seed){
     df[i]=d;}
   const blur=a=>{const o=new Float32Array(N);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){let s=0,c=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(inb(x+dx,y+dy)){s+=a[idx(x+dx,y+dy)];c++}o[idx(x,y)]=s/c}return o};
   const wb=blur(wf),db=blur(blur(df));
+  // hills: high ground from the seed (so a loaded game gets the same hills), away from water and town centres
+  const hn=vnoise(seed+7),hg=new Uint8Array(N);
+  for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const v=hn(x*0.075,y*0.075)*0.72+hn(x*0.21+5,y*0.21+3)*0.28;if(v<0.67)continue;
+    let ok=true;for(let dy=-2;dy<=2&&ok;dy++)for(let dx=-2;dx<=2;dx++)if(inb(x+dx,y+dy)&&G.water[idx(x+dx,y+dy)]){ok=false;break}
+    if(ok&&G.starts.every(s0=>Math.hypot(x+.5-s0.x,y+.5-s0.y)>7))hg[idx(x,y)]=1}
+  for(let k=0;k<2;k++)for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const i=idx(x,y);if(!hg[i])continue;let n=0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])n+=hg[idx(x+dx,y+dy)];if(n<2)hg[i]=0}
+  G.hgt=hg;const hb=blur(blur(Float32Array.from(hg)));
   const S=(a,u,v)=>{u-=0.5;v-=0.5;const x=Math.max(0,Math.min(MW-1.001,u)),y=Math.max(0,Math.min(MH-1.001,v)),xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi;
     const g=(p,q)=>a[idx(Math.min(MW-1,p),Math.min(MH-1,q))];return(g(xi,yi)*(1-fx)+g(xi+1,yi)*fx)*(1-fy)+(g(xi,yi+1)*(1-fx)+g(xi+1,yi+1)*fx)*fy};
   const SUB=4,CM=MW*SUB,cm=document.createElement('canvas');cm.width=CM;cm.height=CM;const cx=cm.getContext('2d'),img=cx.createImageData(CM,CM);
@@ -23,6 +30,8 @@ function bakeTerrain(seed){
     const u=(sx+.5)/SUB,v=(sy+.5)/SUB;
     let col=mix(G1,G2,sstep(0.25,0.75,fbm(u*0.11,v*0.11)));
     col=mix(col,[col[0]*0.86,col[1]*0.9,col[2]*0.8],n2(u*1.7,v*1.7)*0.6);
+    {const h=S(hb,u,v);if(h>0.01){const gx=S(hb,u+0.5,v)-S(hb,u-0.5,v),gy=S(hb,u,v+0.5)-S(hb,u,v-0.5),f=(1+0.12*h+1.25*gx-0.9*gy-1.3*Math.max(0,-(gx+gy)-0.08))*(Math.abs(h-0.5)<0.05?0.88:1);
+      col=[Math.min(255,col[0]*f),Math.min(255,col[1]*f),Math.min(255,col[2]*f*0.98)]}}
     const d=S(db,u,v)+(n3(u*0.6,v*0.6)-0.5)*0.35;
     if(d>0.3)col=mix(col,mix(DIRT,DIRT2,n2(u*2,v*2)),sstep(0.3,0.5,d));
     const w=S(wb,u,v)+(n3(u*0.9+40,v*0.9)-0.5)*0.22;
@@ -147,7 +156,7 @@ function drawUnit(u){
       drawUnit(Object.assign(Object.create(u),{type:D0.base,rtype:u.type,px:true,hero:true},VARIANT_HERO[u.type]||{}));heroBanner(u);ctx.globalAlpha=1;return}
     if(V){const big=V[1].big,p0=big&&isoW(u.x,u.y);if(big){ctx.save();ctx.translate(p0.x,p0.y);ctx.scale(big,big);ctx.translate(-p0.x,-p0.y)}
       drawUnit(Object.assign(Object.create(u),{type:V[0],rtype:u.type,px:true},V[1]));if(big){ctx.restore();heroBanner(u)}ctx.globalAlpha=1;return}
-    if(u.type==='cannon'||u.type==='fieldgun'){drawCannon(u);ctx.globalAlpha=1;return}
+    if(u.type==='cannon'||u.type==='fieldgun'||u.type==='gatling'){drawCannon(u);ctx.globalAlpha=1;return}
     if(u.type==='gercart'){drawGer(u);ctx.globalAlpha=1;return}
     if(u.type==='hwacha'){drawHwacha(u);ctx.globalAlpha=1;return}
     if(hid)ctx.globalAlpha=1;
@@ -387,10 +396,14 @@ function drawCannon(u){
   const p=isoW(u.x,u.y),x=p.x,y=p.y,O=OWN[u.owner],D=UD[u.type],f=(Math.cos(u.face)-Math.sin(u.face))>=0?1:-1;
   let sw=0;if(u.state==='attack'&&u.work)sw=Math.max(0,(u.cd-(D.rate-0.5))/0.5);
   ctx.fillStyle='rgba(15,25,10,.38)';ell(x+2,y,15,5);ctx.fill();ctx.lineCap='round';
-  const rec=sw*4;limb(x-f*(8+rec),y-9,x+f*(14-rec),y-13,'#3d4047',6);limb(x+f*(12-rec),y-12.6,x+f*(15-rec),y-13.4,'#2a2c31',6.6);
+  const rec=sw*4;
+  if(u.type==='gatling'){const sp=performance.now()/(u.state==='attack'?40:400);for(let i=0;i<3;i++){const o=Math.sin(sp+i*2.1)*1.6;limb(x-f*6,y-10+o,x+f*16,y-12.5+o,i===1?'#2a2c31':'#4a4d55',2)}
+    ctx.fillStyle='#6b6f78';ctx.beginPath();ctx.arc(x-f*5,y-10.5,3.4,0,7);ctx.fill();ctx.fillStyle='#8a6440';ctx.fillRect(x-f*9-2,y-16,4,7);
+    if(u.state==='attack'&&u.cd>D.rate*0.6){ctx.fillStyle='rgba(255,210,120,.9)';ctx.beginPath();ctx.arc(x+f*18,y-12.5,2.6,0,7);ctx.fill()}}
+  else{limb(x-f*(8+rec),y-9,x+f*(14-rec),y-13,'#3d4047',6);limb(x+f*(12-rec),y-12.6,x+f*(15-rec),y-13.4,'#2a2c31',6.6)}
   ctx.fillStyle='#6b4a2e';ctx.fillRect(x-9,y-8,16,4);ctx.fillStyle=O.c;ctx.fillRect(x-9,y-8.5,16,1.6);
   for(const wx of [-6,5]){ctx.fillStyle='#3a2614';ctx.beginPath();ctx.arc(x+wx,y-4,4.2,0,7);ctx.fill();ctx.strokeStyle='#8a6440';ctx.lineWidth=0.9;ctx.beginPath();ctx.arc(x+wx,y-4,2.2,0,7);ctx.stroke()}
-  if(sw>0.7){ctx.fillStyle='rgba(255,200,110,.85)';ctx.beginPath();ctx.arc(x+f*19,y-14,4,0,7);ctx.fill()}
+  if(sw>0.7&&u.type!=='gatling'){ctx.fillStyle='rgba(255,200,110,.85)';ctx.beginPath();ctx.arc(x+f*19,y-14,4,0,7);ctx.fill()}
 }
 function drawHwacha(u){
   const p=isoW(u.x,u.y),x=p.x,y=p.y,O=OWN[u.owner],f=(Math.cos(u.face)-Math.sin(u.face))>=0?1:-1;
@@ -403,6 +416,11 @@ function drawHwacha(u){
 }
 const UTOP={chariot:34,gercart:34,dragoon:38,mameluke:40,cataphract:40,hero_ramesses:36,hero_alex:42,scout:38,knight:40,horsearcher:38,camel:42,cuirassier:40,gaema:40,keshik:40,mangudai:38,hero_genghis:40,hero_subutai:42,cannon:30,hwacha:32,ram:30,trebuchet:46,cart:28};
 function hpBar(x,y,w,f,own){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x-w/2-1,y-1,w+2,5);ctx.fillStyle=own?(f>0.5?'#6fc26b':f>0.25?'#e2a23b':'#e45b4f'):'#e45b4f';ctx.fillRect(x-w/2,y,w*f,3)}
+const LIGHT={tc:110,castle:130,tower:60,house:50,barracks:70,market:70,temple:80,wonder:140,mill:40,blacksmith:55,gate:40};
+const DAY_LEN=600;
+// 0 = full day, 1 = deep night; the cycle starts in the morning
+function nightK(){if(!G||G.opt.night===false)return 0;const p=(G.t/DAY_LEN)%1;
+  return p<0.55?0:p<0.65?(p-0.55)/0.1:p<0.88?1:p<0.98?1-(p-0.88)/0.1:0}
 function objKey(o){return o.kind==='unit'||o.kind==='relic'?(o.x+o.y)/T:o.kind==='res'&&o.w===1?o.tx+o.ty+1:bldKey(o)}
 function render(){
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0b0e14';ctx.fillRect(0,0,W,H);
@@ -470,6 +488,15 @@ function render(){
   if(G.mark&&G.mark.t>0){const m=G.mark,p=isoW(m.x,m.y);ctx.strokeStyle=m.c;ctx.lineWidth=2;ctx.globalAlpha=Math.min(1,m.t*2);ell(p.x,p.y,16*(1-m.t)+4,8*(1-m.t)+2);ctx.stroke();ctx.globalAlpha=1}
   // fog of war, projected onto the diamond
   ctx.save();ctx.transform(32,16,-32,16,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(fogC,0,0,MW,MH);ctx.restore();
+  // day and night: a blue veil at night, warm light around buildings, an orange tint at dusk and dawn
+  {const nk=nightK();if(nk>0.01){
+    const dusk=Math.max(0,1-Math.abs(nk-0.45)*3);
+    ctx.fillStyle=`rgba(18,26,64,${0.42*nk})`;ctx.fillRect(cam.x,cam.y,vw,vh);
+    if(dusk>0){ctx.fillStyle=`rgba(255,130,60,${0.1*dusk})`;ctx.fillRect(cam.x,cam.y,vw,vh)}
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    for(const o of list){if(o.kind!=='bld'||o.built<1||!LIGHT[o.type])continue;const p=isoT(o.tx+o.w/2,o.ty+o.h/2),r=LIGHT[o.type],fl=0.9+0.1*Math.sin(tm*7+o.id);
+      const g=ctx.createRadialGradient(p.x,p.y-10,2,p.x,p.y-10,r);g.addColorStop(0,`rgba(255,170,80,${0.32*nk*fl})`);g.addColorStop(1,'rgba(255,170,80,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(p.x,p.y-10,r,r*0.6,0,0,7);ctx.fill()}
+    ctx.restore()}}
   // health bars over fog
   for(const o of list){
     if(o.kind==='unit'&&(selSet.has(o)||o.hp<o.maxHp)){const p=isoW(o.x,o.y);hpBar(p.x,p.y-(UTOP[o.type]||29),UTOP[o.type]?22:16,o.hp/o.maxHp,o.owner===0)}

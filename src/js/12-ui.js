@@ -99,7 +99,7 @@ function renderPanel(force){
     const bon=D.bonus?Object.keys(D.bonus).map(k=>CLS_N[k]+' +'+D.bonus[k]).join(', '):'';
     const atk=D.noAtk?'없음':D.siege?`건물 ${D.siege}`:atkOf(e)+(D.at==='p'?' (원거리)':'');
     const hero=D.portrait?`<img class="portrait foe" src="art/${D.portrait}.webp" alt="${D.name} 초상화">`:D.hero?`<img class="portrait" src="art/heroes/${D.img}.webp" alt="${D.name} 초상화">`:uicon(e.type)?`<img class="uicon" src="art/icons/${e.type}.webp" alt="">`:'';
-    info.innerHTML=tt(`${hero}<h3>${D.name}${D.hero?' <span class="herotag">영웅</span>':''}${own}</h3><div class="hpbar"><b style="width:${e.hp/e.maxHp*100}%"></b></div><div class="stats"><span>체력 <b>${Math.ceil(e.hp)}/${e.maxHp}</b></span><span>공격 <b>${atk}</b></span><span>방어 <b>${a[0]}/${a[1]}</b></span><span>사거리 <b>${D.at==='p'?rangeOf(e):'근접'}</b></span>${bon?`<span>추가 피해 <b>${bon}</b></span>`:''}${e.carry.n>0?`<span>운반 <b>${Math.floor(e.carry.n)} ${RN[e.carry.t]}</b></span>`:''}${e.relic?`<span>유물 <b>${RELIC_N[e.relic]}</b></span>`:''}</div><div class="sub">${st} · ${D.desc}</div>`);if(D.hero)info.insertAdjacentHTML('beforeend',`<div class="sub">${D.bio}</div><div class="sub"><b>늘 켜진 효과</b> ${D.aura.txt} · <b>기술 「${D.skill.name}」</b> ${skillReady(e)?'준비됨 (F)':Math.ceil(e.skT-G.t)+'초 뒤'} — ${D.skill.txt}</div>`);return;
+    info.innerHTML=tt(`${hero}<h3>${D.name}${D.hero?' <span class="herotag">영웅</span>':''}${own}</h3><div class="hpbar"><b style="width:${e.hp/e.maxHp*100}%"></b></div><div class="stats"><span>체력 <b>${Math.ceil(e.hp)}/${e.maxHp}</b></span><span>공격 <b>${atk}</b></span><span>방어 <b>${a[0]}/${a[1]}</b></span><span>사거리 <b>${D.at==='p'?rangeOf(e):'근접'}</b></span>${bon?`<span>추가 피해 <b>${bon}</b></span>`:''}${e.carry.n>0?`<span>운반 <b>${Math.floor(e.carry.n)} ${RN[e.carry.t]}</b></span>`:''}${e.relic?`<span>유물 <b>${RELIC_N[e.relic]}</b></span>`:''}${hgtAt(e.x,e.y)&&!D.noAtk?`<span>언덕 위 <b>공격 +25%${D.at==='p'&&D.cls!=='siege'?' · 사거리 +1':''}</b></span>`:''}</div><div class="sub">${st} · ${D.desc}</div>`);if(D.hero)info.insertAdjacentHTML('beforeend',`<div class="sub">${D.bio}</div><div class="sub"><b>늘 켜진 효과</b> ${D.aura.txt} · <b>기술 「${D.skill.name}」</b> ${skillReady(e)?'준비됨 (F)':Math.ceil(e.skT-G.t)+'초 뒤'} — ${D.skill.txt}</div>`);return;
   }
   const D=BD[e.type];
   let extra='';
@@ -115,7 +115,7 @@ function renderTop(){
   const P=G.players[0];
   for(const k of ['food','wood','gold'])$('#r-'+k+' b').textContent=Math.floor(P[k]);
   const pop=popOf(0),cap=capOf(0);$('#r-pop b').textContent=pop+'/'+cap;$('#r-pop').classList.toggle('warn',pop>=cap);
-  $('#clock').textContent=fmtT(G.t);
+  {const nk=nightK();$('#clock').textContent=(G.opt.night===false?'':nk>0.5?'☾ ':'☀ ')+fmtT(G.t)}
   const idle=G.units.filter(u=>u.owner===0&&u.type==='villager'&&u.state==='idle').length;$('#idle-n').textContent=idle;$('#b-idle').classList.toggle('alert',idle>0&&G.t>20);
   renderGuide();if(touchUI)syncTbar();dipRender(false);
   let at=AGE_N[P.age];

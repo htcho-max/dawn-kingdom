@@ -23,7 +23,8 @@ function capOf(o){let c=0;for(const b of G.blds)if(b.owner===o&&!b.dead&&b.built
 const PM=()=>({matk:0,patk:0,prng:0,arm:{vil:[0,0],inf:[0,0],arch:[0,0],cav:[0,0],siege:[0,0],trade:[0,0]},vilHp:0,vilSpd:1,carry:0,gw:1,gg:1,farm:0});
 const mkPlayer=()=>({food:200,wood:200,gold:100,age:0,tech:new Set(),m:PM(),price:{food:100,wood:100}});
 function atkOf(u){const D=UD[u.type],m=G.players[u.owner].m;if(D.cls==='vil'||D.cls==='siege')return D.atk+(u.buf&&u.buf.atk||0);const a=D.atk+(D.at==='p'?m.patk:m.matk)+(u.buf&&u.buf.atk||0)+(G.wfx&&G.wfx.greece&&G.wfx.greece.has(u.owner)?1:0);return u.eff&&u.eff.rushT>G.t?a*1.3:a}
-function rangeOf(u){const D=UD[u.type];return D.at==='p'?D.range+G.players[u.owner].m.prng+(u.buf&&u.buf.rng||0):D.range}
+const hgtAt=(x,y)=>G.hgt?G.hgt[idx(Math.max(0,Math.min(MW-1,Math.floor(x/T))),Math.max(0,Math.min(MH-1,Math.floor(y/T))))]:0;
+function rangeOf(u){const D=UD[u.type];return D.at==='p'?D.range+G.players[u.owner].m.prng+(u.buf&&u.buf.rng||0)+(hgtAt(u.x,u.y)&&D.cls!=='siege'?1:0):D.range}
 function rateOf(u){const D=UD[u.type];let r=u.eff&&u.eff.rapidT>G.t?D.rate*0.5:D.rate;if(D.cls==='inf'&&civIs(u.owner,'japan'))r*=0.83;return r}
 function armOf(u){const D=UD[u.type],a=G.players[u.owner].m.arm[D.cls]||[0,0],b=(u.buf&&u.buf.arm||0)+(civIs(u.owner,'greece')&&(u.type==='hoplite'||lineBase(u.type)==='spearman')?2:0);return[D.arm[0]+a[0]+b,D.arm[1]+a[1]+b]}
 function speedOf(u){const D=UD[u.type];let s=D.speed;if(D.cls==='vil')s*=G.players[u.owner].m.vilSpd;
@@ -37,8 +38,8 @@ function calcDmg(src,tgt){
   if(src.kind==='bld'){const D=BD[src.type];return Math.max(1,D.atk.dmg+G.players[src.owner].m.patk+(civIs(src.owner,'stone')?1:0)-armOf(tgt)[1])}
   const D=UD[src.type];
   if(tgt.kind==='bld')return D.siege?D.siege:Math.max(1,atkOf(src)*D.bmul);
-  const a=armOf(tgt),cls=UD[tgt.type].cls;
-  return Math.max(1,atkOf(src)-(D.at==='p'?a[1]:a[0]))+((D.bonus&&D.bonus[cls])||0);
+  const a=armOf(tgt),cls=UD[tgt.type].cls,d=Math.max(1,atkOf(src)-(D.at==='p'?a[1]:a[0]))+((D.bonus&&D.bonus[cls])||0);
+  return hgtAt(src.x,src.y)>hgtAt(tgt.x,tgt.y)?Math.round(d*1.25):d;  // high ground
 }
 function queued(o,id){return G.blds.some(b=>b.owner===o&&!b.dead&&b.queue.includes(id))}
 function techState(o,id){

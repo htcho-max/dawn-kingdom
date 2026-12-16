@@ -323,3 +323,4 @@ body.touch .qi{padding:6px 10px;font-size:13px}
 #agescene .relrow img{width:72px;height:72px;aspect-ratio:auto;object-fit:contain;margin:0;filter:drop-shadow(0 0 10px rgba(255,220,140,.6))}
 @media (max-width:520px){#agescene .obj{height:150px}#agescene .relrow img{width:52px;height:52px}}
 .card .endscene{width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:10px;display:block;margin-bottom:10px}
+.campdiff{display:inline-flex;margin:0 0 10px}

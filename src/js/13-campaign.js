@@ -6,7 +6,7 @@ const cB=(o,t)=>G.blds.filter(b=>b.owner===o&&!b.dead&&b.built>=1&&b.type===t).l
 const cU=(o,f)=>G.units.filter(u=>u.owner===o&&!u.dead&&(typeof f==='string'?u.type===f:f(u))).length;
 const startOf=o=>G.starts[o];
 function scnClearArea(cx,cy,r){for(const x of G.res)if(!x.dead&&Math.hypot(x.tx+.5-cx,x.ty+.5-cy)<r){x.dead=true;occupy(x,false)}}
-function scnSpawnNear(type,o,b,n){const out=[];for(let i=0;i<n;i++){const q=freeAround(b,i+2);out.push(spawnUnit(type,o,q.x,q.y))}return out}
+function scnSpawnNear(type,o,b,n){if(o!==0&&G.scn&&G.scn.wk)n=Math.max(1,Math.round(n*G.scn.wk));const out=[];for(let i=0;i<n;i++){const q=freeAround(b,i+2);out.push(spawnUnit(type,o,q.x,q.y))}return out}
 function scnMarch(units,tgt){const c=center(tgt);const sp=Math.min(...units.map(u=>UD[u.type].speed));for(const u of units){cmdAmove(u,c.x+(Math.random()-.5)*60,c.y+(Math.random()-.5)*60);u.gspd=sp}}
 const tcOf=o=>G.blds.find(b=>b.owner===o&&b.type==='tc'&&!b.dead);
 function scnBuildNear(type,o,tx,ty){const s=findSpot(type,tx,ty,o);return s?placeBld(type,o,s.x,s.y,true):null}
@@ -101,20 +101,28 @@ function campLoad(){try{return JSON.parse(localStorage.getItem('dawn.campaign')|
 function campSave(c){try{localStorage.setItem('dawn.campaign',JSON.stringify(c))}catch(e){}}
 const campCleared=()=>campLoad().cleared||[];
 const campOpen=(i,list=SCN)=>i===0||campCleared().includes(list[i-1].id)||campCleared().includes(list[i].id);
+// campaign difficulty (both campaigns): shifts the enemy AI one level, scales scripted waves, gives a head start on easy
+const CAMP_DIFF={easy:{name:'쉬움',d:-1,k:0.7,res:150},normal:{name:'보통',d:0,k:1,res:0},hard:{name:'어려움',d:1,k:1.3,res:0}};
+function campDiff(){try{const v=localStorage.getItem('dawn.campdiff');return CAMP_DIFF[v]?v:'normal'}catch(e){return'normal'}}
+function campDiffHTML(){const c=campDiff();return`<label class="field campdiff">캠페인 난이도<select class="cd-sel">${Object.entries(CAMP_DIFF).map(([k,v])=>`<option value="${k}" ${k===c?'selected':''}>${v.name}</option>`).join('')}</select></label>`}
+function wireCampDiff(root){root.querySelectorAll('.cd-sel').forEach(s=>s.onchange=()=>{try{localStorage.setItem('dawn.campdiff',s.value)}catch(e){}root.querySelectorAll('.cd-sel').forEach(x=>{x.value=s.value})})}
 function startMission(i,civ,list=SCN){
-  const m=list[i],np=m.opt.np;
-  const opt=Object.assign({diff:'normal',teams:'custom'},m.opt,{teamList:m.opt.teamList||Array.from({length:np},()=>'solo'),
+  const m=list[i],np=m.opt.np,cd=CAMP_DIFF[campDiff()],DK=['easy','normal','hard'];
+  const shift=a=>a&&a.map((d,o)=>o===0?d:DK[Math.max(0,Math.min(2,DK.indexOf(d)+cd.d))]);
+  const opt=Object.assign({diff:'normal',teams:'custom'},m.opt,m.opt.diffs?{diffs:shift(m.opt.diffs)}:{},{campDiff:campDiff()},{teamList:m.opt.teamList||Array.from({length:np},()=>'solo'),
     civs:Array.from({length:np},(_,o)=>o===0?(m.civ||civ||'random'):'random'),scn:m.id},m.set==='civ'?{rules:'civ',dip:m.dip||'off'}:{});
   toastsEl.innerHTML='';overlay.hidden=true;started=true;newGame(opt);resize();
   toast('임무: '+m.name);
 }
 function scnInit(opt){
   const f=scnFind(opt.scn);if(!f)return;const m=f.m;
-  G.scn={id:m.id,done:[]};G.names=m.names||null;
+  const cd=CAMP_DIFF[opt.campDiff]||CAMP_DIFF.normal;
+  G.scn={id:m.id,done:[],wk:cd.k};G.names=m.names||null;
   for(const o of m.noHero||[])if(G.ais[o])G.ais[o].noHero=true;
   for(const o of m.passive||[])if(G.ais[o])G.ais[o].noWave=true;
   for(const o in m.armyCap||{})if(G.ais[o])G.ais[o].armyCap=m.armyCap[o];
   if(m.setup)m.setup(G.scn);
+  if(cd.res)for(const r of ['food','wood','gold'])G.players[0][r]+=cd.res;
   computeVis();
 }
 function scnCheck(){
@@ -141,9 +149,9 @@ function renderScnGuide(el){
 }
 function campaignHTML(){
   const cl=campCleared();
-  return`<div class="camp">${SCN.map((m,i)=>{const open=campOpen(i),done=cl.includes(m.id);
+  return`${campDiffHTML()}<div class="camp">${SCN.map((m,i)=>{const open=campOpen(i),done=cl.includes(m.id);
     return`<div class="mis${done?' done':''}${open?'':' locked'}"><div class="mis-t"><b>${i+1}. ${m.name}</b>${done?'<span class="tag">완료</span>':''}${m.civ?`<span class="tag ghost">${CIV[m.civ].name}</span>`:''}</div>
       <p>${open?m.brief:'앞 임무를 마치면 열립니다.'}</p>${open?`<button class="go sm" data-mis="${i}">${done?'다시 하기':'시작'}</button>`:''}</div>`}).join('')}</div>`;
 }
-function wireCampaign(root){root.querySelectorAll('[data-mis]').forEach(b=>b.onclick=()=>{audioInit();startMission(+b.dataset.mis)})}
+function wireCampaign(root){wireCampDiff(root);root.querySelectorAll('[data-mis]').forEach(b=>b.onclick=()=>{audioInit();startMission(+b.dataset.mis)})}
 function campWin(){const m=scnDef();if(!m)return;const c=campLoad();c.cleared=[...new Set([...(c.cleared||[]),m.id])];c.best=c.best||{};c.best[m.id]=Math.min(c.best[m.id]||1e9,Math.round(G.t));campSave(c)}

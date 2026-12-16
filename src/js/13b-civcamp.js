@@ -12,7 +12,8 @@ function scnWall(a,b,gap,w,offs=[0]){
   const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,l=Math.hypot(b.x-a.x,b.y-a.y)||1,dx=(b.x-a.x)/l,dy=(b.y-a.y)/l;
   const mask=new Uint8Array(N),pass=new Uint8Array(N);
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const rx=x+.5-mx,ry=y+.5-my,al=rx*dx+ry*dy,pr=-rx*dy+ry*dx,op=offs.some(o=>Math.abs(pr-o)<=gap/2);
-    if(Math.abs(al)<=w&&!op)mask[idx(x,y)]=1;else if(Math.abs(al)<=w+3&&offs.some(o=>Math.abs(pr-o)<=gap/2+1))pass[idx(x,y)]=1}
+    if(Math.abs(al)<=w&&!op)mask[idx(x,y)]=1;else if(Math.abs(al)<=w+1&&op&&G.water[idx(x,y)]){const i=idx(x,y);G.water[i]=0;G.block[i]=null;G.place[i]=null} // keep the fords dry even over a pond
+    else if(Math.abs(al)<=w+3&&offs.some(o=>Math.abs(pr-o)<=gap/2+1))pass[idx(x,y)]=1}
   for(const r of G.res){if(r.dead)continue;const i=idx(r.tx,r.ty);if(mask[i]||pass[i]){r.dead=true;occupy(r,false)}}
   G.res=G.res.filter(r=>!r.dead);
   for(let i=0;i<N;i++)if(mask[i]){G.water[i]=1;G.block[i]=WATER;G.place[i]=WATER}
@@ -221,9 +222,9 @@ function civMissionStory(i){
 }
 function civCampHTML(){
   const cl=campCleared();
-  return`<h2>역사 캠페인</h2><div class="ccamp">${CSCN.map((m,i)=>{const open=campOpen(i,CSCN),done=cl.includes(m.id),C=m.civ?RULESETS.civ.CIV[m.civ]:{name:'내 문명'};
+  return`<h2>역사 캠페인</h2>${campDiffHTML()}<div class="ccamp">${CSCN.map((m,i)=>{const open=campOpen(i,CSCN),done=cl.includes(m.id),C=m.civ?RULESETS.civ.CIV[m.civ]:{name:'내 문명'};
     return`<div class="cmis${done?' done':''}${open?'':' locked'}"><img src="art/scenes/${m.scene}.webp" alt=""><div class="cm"><b>${i+1}. ${m.name}</b>
       <small>${C.name} · ${m.learn}${done?' · 완료':''}</small>${open?`<button class="go sm" data-cmis="${i}">${done?'다시 하기':'이야기 보기'}</button>`:'<small>앞 임무를 마치면 열립니다</small>'}</div></div>`}).join('')}</div>
 `;
 }
-function wireCivCamp(root){root.querySelectorAll('[data-cmis]').forEach(b=>b.onclick=()=>{audioInit();civMissionStory(+b.dataset.cmis)})}
+function wireCivCamp(root){wireCampDiff(root);root.querySelectorAll('[data-cmis]').forEach(b=>b.onclick=()=>{audioInit();civMissionStory(+b.dataset.cmis)})}

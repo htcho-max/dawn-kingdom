@@ -59,3 +59,31 @@ test('setup screen refuses a game where everyone is on one team', async () => {
     assert.match(await g.page.$eval('#team-warn', (e) => e.textContent), /두 편/);
   } finally { await g.close(); }
 });
+
+test('hills give +25% damage and +1 range; night falls and can be turned off; campaign difficulty', { timeout: 120_000 }, async () => {
+  const g = await openGame();
+  try {
+    const r = await g.ev(() => {
+      const R = __rts, out = {};
+      R.newGame({ np: 2, size: 64, diff: 'normal' }); const G = R.G;
+      out.hills = G.hgt.reduce((a, b) => a + b, 0) > 0;
+      const i = G.hgt.findIndex((h) => h), hx = i % 64 + 0.5, hy = ((i / 64) | 0) + 0.5;
+      const lowI = G.hgt.findIndex((h, k) => !h && !G.water[k]);
+      const a = R.spawn('archer', 0, hx, hy), b = R.spawn('archer', 1, lowI % 64 + 0.5, ((lowI / 64) | 0) + 0.5);
+      const c = R.spawn('archer', 0, lowI % 64 + 0.5, ((lowI / 64) | 0) + 0.5);
+      out.rng = [R.rangeOf(a), R.rangeOf(c)]; out.dmg = [R.calcDmg(a, b), R.calcDmg(c, b)];
+      G.t = 450; out.night = R.nightK();
+      R.newGame({ np: 2, size: 64, night: false }); R.G.t = 450; out.off = R.nightK();
+      const cd = {}; for (const d of ['easy', 'hard']) { localStorage.setItem('dawn.campdiff', d); R.mission(2); cd[d] = [R.G.aiDiff[1], R.G.scn.wk, R.G.players[0].food]; }
+      localStorage.removeItem('dawn.campdiff'); out.cd = cd; R.G.over = true;
+      return out;
+    });
+    assert.ok(r.hills);
+    assert.equal(r.rng[0], r.rng[1] + 1);
+    assert.ok(r.dmg[0] > r.dmg[1], `dmg ${r.dmg}`);
+    assert.equal(r.night, 1); assert.equal(r.off, 0);
+    assert.deepEqual(r.cd.easy.slice(0, 2), ['easy', 0.7]); assert.deepEqual(r.cd.hard.slice(0, 2), ['hard', 1.3]);
+    assert.ok(r.cd.easy[2] > r.cd.hard[2]);
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});

@@ -90,6 +90,7 @@ function showStart(tab){
   <div class="setrow">
     <label class="field">지형<select id="opt-mtype">${Object.entries(MTYPES).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}</select></label>
     <label class="field">시작 위치<select id="opt-layout"><option value="ring">둥글게 고르게</option><option value="scatter">흩어져 무작위</option></select></label>
+    <label class="field">낮과 밤<select id="opt-night"><option value="1">켬 (10분마다 밤이 옴)</option><option value="0">끔 (늘 낮)</option></select></label>
   </div>
   <p class="note" id="mtype-desc"></p>
   <h2>부족</h2>
@@ -132,7 +133,7 @@ function showStart(tab){
   const civNote=()=>{const k=civs[0],el=$('#civ-desc');el.innerHTML=CIV[k]?`<b>${CIV[k].name}</b> — ${civDesc(k)}`:'내 문명은 무작위로 정해집니다. 문명마다 보너스 두 가지와 고유 유닛이 있습니다.'};
   const warn=()=>{const w=$('#team-warn'),ok=sides()>=2;w.hidden=ok;w.textContent=ok?'':'모든 부족이 같은 팀입니다. 적어도 두 편으로 나눠 주세요.';$('#go').disabled=!ok};
   (szIn.find(i=>+i.value===+pref.size)||szIn[0]).checked=true;fillNp();npSel.value=String(Math.min(pref.np,MAPS[curSize()].max));
-  $('#opt-layout').value=pref.layout;tmSel.value=pref.teams;dfSel.value=pref.diff;mtSel.value=MTYPES[pref.mtype]?pref.mtype:'grass';
+  $('#opt-layout').value=pref.layout;$('#opt-night').value=pref.night===false?'0':'1';tmSel.value=pref.teams;dfSel.value=pref.diff;mtSel.value=MTYPES[pref.mtype]?pref.mtype:'grass';
   const mdesc=()=>{$('#mtype-desc').textContent=MTYPES[mtSel.value].desc};mdesc();mtSel.onchange=mdesc;
   if(tmSel.value!=='custom')preset();renderTribes();
   szIn.forEach(i=>i.onchange=()=>{fillNp();preset();renderTribes()});
@@ -140,7 +141,7 @@ function showStart(tab){
   tmSel.onchange=()=>{preset();renderTribes()};
   dfSel.onchange=()=>{diffs=diffs.map(()=>dfSel.value);renderTribes()};
   $('#go').onclick=()=>{if(sides()<2)return;audioInit();const np=+npSel.value;
-    const opt={diff:dfSel.value,size:curSize(),np,layout:$('#opt-layout').value,teams:tmSel.value,mtype:mtSel.value,teamList:teamList.slice(0,np),diffs:diffs.slice(0,np),civs:civs.slice(0,np).map(c=>CIV[c]?c:'random')};
+    const opt={diff:dfSel.value,night:$('#opt-night').value==='1',size:curSize(),np,layout:$('#opt-layout').value,teams:tmSel.value,mtype:mtSel.value,teamList:teamList.slice(0,np),diffs:diffs.slice(0,np),civs:civs.slice(0,np).map(c=>CIV[c]?c:'random')};
     try{localStorage.setItem('dawn.setup',JSON.stringify(opt))}catch(e){}
     overlay.hidden=true;started=true;newGame(opt);resize();toast('왼쪽 위 목표를 따라가 보세요.')};
 }

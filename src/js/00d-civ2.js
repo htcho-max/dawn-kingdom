@@ -9,7 +9,8 @@
     bayonet:{...U.halberdier,name:'총검병',hp:75,atk:8,at:'m',arm:[1,1],bonus:{cav:22},age:3,desc:'총 끝에 칼을 단 근대 보병. 용기병을 막고 야포를 지킵니다. 소총병에게 약합니다.'},
     rifleman:{...U.musketeer,name:'소총병',hp:55,atk:14,range:6,rate:2.4,arm:[0,1],bonus:{cav:4},age:3,desc:'멀리서 정확하게 쏘는 근대 보병. 근대 전장의 중심입니다. 야포와 용기병에게 약합니다.'},
     dragoon:{...U.cuirassier,name:'용기병',hp:140,atk:13,at:'p',range:3,rate:2,arm:[1,2],bonus:{siege:12,arch:3},age:3,shot:true,desc:'말을 타고 총을 쏘는 근대 기병. 야포와 소총병의 옆을 칩니다. 총검병에게 약합니다.'},
-    fieldgun:{...U.cannon,name:'야포',hp:160,atk:22,siege:80,range:9,rate:4.5,speed:30,bonus:{inf:6},age:3,desc:'빠르게 다루는 근대 대포. 모여 있는 보병과 건물을 부숩니다. 용기병에게 약합니다.'},
+    fieldgun:{...U.cannon,name:'야포',hp:160,atk:22,siege:80,range:9,rate:4.5,speed:30,bonus:{inf:6,siege:12},age:3,desc:'빠르게 다루는 근대 대포. 모여 있는 보병과 건물을 부숩니다. 용기병에게 약합니다.'},
+    gatling:{name:'기관포',cls:'siege',hp:160,atk:5,at:'p',arm:[1,4],range:7,rate:0.4,speed:28,los:9,cost:{wood:150,gold:150},time:30,bmul:0,age:3,shot:true,volley:2,bonus:{inf:4,arch:2},desc:'여러 총열을 돌려 쉬지 않고 쏘는 근대 무기. 보병 무리를 막는 데 가장 강합니다. 용기병과 야포에 약합니다.'},
     gercart:{name:'접은 게르',cls:'trade',hp:400,atk:0,at:'m',arm:[2,6],range:0.9,rate:9,speed:44,los:8,cost:{},time:1,bmul:0,age:0,noAtk:true,desc:'접어서 수레에 실은 마을회관. 원하는 곳에서 펼치면 다시 마을회관이 됩니다.'},
     // 중국
     chukonu:{...U.crossbow,name:'연노병',hp:35,atk:4,rate:1.2,range:4,cost:{wood:40,gold:40},volley:3,civ:'china',age:1,desc:'중국 고유 유닛. 한 번에 화살 세 발을 쏘는 연사 석궁. 보병 무리에 강하고 기병에 약합니다.'},
@@ -49,12 +50,13 @@
   R.CIV.mongol.bon=['기병 이동 속도 +15%','마을회관을 게르로 접어 옮길 수 있음'];
   // 근대 and the wonder
   Object.assign(R.TD,{
-    modern:{name:'근대',at:'tc',age:2,cost:{food:1000,gold:600},time:70,ageUp:3,req:o=>builtTypes(o,['castle','siege','market','blacksmith'])>=2,reqTxt:'성·공성 작업장·시장·대장간 중 2종',desc:'소총병·총검병·용기병·야포가 열립니다. 갖고 있던 병사는 새 병종으로 바뀝니다.'},
+    modern:{name:'근대',at:'tc',age:2,cost:{food:1000,gold:600},time:70,ageUp:3,req:o=>builtTypes(o,['castle','siege','market','blacksmith'])>=2,reqTxt:'성·공성 작업장·시장·대장간 중 2종',desc:'소총병·총검병·용기병·야포와 기관포(공성 작업장)가 열립니다. 갖고 있던 병사는 새 병종으로 바뀝니다.'},
   });
   Object.assign(R.BD,{
     wonder:{name:'불가사의',w:5,h:5,hp:5000,cost:{food:800,wood:800,gold:600},time:240,los:8,age:2,desc:'문명의 상징. 완성하면 문명 효과가 생기고, 5분 동안 지키면 승리합니다(불가사의 승리를 켠 판).'},
     temple:{name:'사원',w:3,h:3,hp:1800,cost:{wood:175,gold:100},time:50,los:6,age:1,desc:'유물을 모시는 곳. 병사가 유물을 들고 오면 모시고, 유물마다 금이 조금씩 들어옵니다. 유물 4개를 3분 동안 지키면 승리(유물 승리를 켠 판).'},
   });
+  R.BD.siege={...R.BD.siege,train:['ram','gatling'],desc:'충차(중세)·화포(화약 시대)·야포(근대)와 근대의 기관포를 만듭니다.'};
   R.BUILD_PAGES=[R.BUILD_PAGES[0],R.BUILD_PAGES[1],R.BUILD_PAGES[2].concat('wonder','temple')];
   R.AGE_N=['고대','중세','화약 시대','근대'];
   for(const [k,t] of [['militia','manatarms'],['spearman','bayonet'],['archer','rifleman'],['knight','dragoon'],['ram','fieldgun']])R.LINES[k].push(t);

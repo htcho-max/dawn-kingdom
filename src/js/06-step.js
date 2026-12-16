@@ -16,7 +16,7 @@ function step(dt){
   if(G.res.some(r=>r.dead))G.res=G.res.filter(r=>!r.dead);
   if(sel.some(e=>e.dead))sel=sel.filter(e=>!e.dead);
   G.visT-=dt;if(G.visT<=0){G.visT=0.15;computeVis()}
-  for(let o=1;o<G.np;o++){if(G.players[o].out)continue;G.aiT[o]-=dt;if(G.aiT[o]<=0){G.aiT[o]=1;aiThink(o)}}
+  for(let o=G.ais[0]?0:1;o<G.np;o++){if(G.players[o].out)continue;G.aiT[o]-=dt;if(G.aiT[o]<=0){G.aiT[o]=1;aiThink(o)}}
   G.elimT=(G.elimT||0)-dt;if(G.elimT<=0){G.elimT=0.5;checkElim();if(G.scn)scnCheck()}
   G.histT=(G.histT===undefined?0:G.histT)-dt;if(G.histT<=0){G.histT=10;recordHist()}
 }
