@@ -90,7 +90,7 @@ function drawBld(b){
     ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(r[0],r[1]);ctx.lineTo(q2[0],q2[1]);ctx.stroke();
     return;
   }
-  const ci=b.built<1?null:(b.type==='tc'||b.type==='castle')&&RULES==='civ'&&civOf(b.owner)?civBld(b.type,G.players[b.owner].civ,b.owner):b.type==='temple'?civBld('temple',null,b.owner):null;
+  const ci=b.built<1?null:CIV_ART.has(b.type)&&RULES==='civ'&&civOf(b.owner)?civBld(b.type,G.players[b.owner].civ,b.owner):b.type==='temple'?civBld('temple',null,b.owner):null;
   if(ci){const w=(b.w+b.h)*32*1.06,h=w*ci.height/ci.width;ctx.drawImage(ci,a.x-w/2,a.y+16*(b.w+b.h)-h+3,w,h)}
   else ctx.drawImage(s.c,a.x-s.ox,a.y-s.oy,s.w,s.h);
   const P=(u,v,z)=>[a.x+32*(u-v),a.y+16*(u+v)-(z||0)];
@@ -112,9 +112,12 @@ function drawBld(b){
 }
 // 문명의 시대 building pictures (art/blds): the magenta parts are recoloured with the owner's colour
 const CIVB={};
-function civBld(type,civ,owner){
-  const k=civ?type+'_'+civ:type;let e=CIVB[k];
-  if(!e){e=CIVB[k]={b:new Image(),m:new Image(),c:{}};e.b.src=`art/blds/${k}.webp`;e.m.src=`art/blds/${k}_m.webp`}
+const CIV_ART=new Set(['tc','castle','house','barracks','stable','tower','market','blacksmith','siege']);
+function civBld(type,civ,owner){return tintArt('art/blds/'+(civ?type+'_'+civ:type),owner)}
+// a picture plus its magenta mask, recoloured once per tribe and cached (null until both have loaded, or if missing)
+function tintArt(k,owner){
+  let e=CIVB[k];
+  if(!e){e=CIVB[k]={b:new Image(),m:new Image(),c:{}};e.b.src=`${k}.webp`;e.m.src=`${k}_m.webp`}
   if(!(e.b.complete&&e.b.naturalWidth&&e.m.complete&&e.m.naturalWidth))return null;
   if(!e.c[owner]){const W=e.b.naturalWidth,H=e.b.naturalHeight,c=document.createElement('canvas'),t=document.createElement('canvas');c.width=t.width=W;c.height=t.height=H;
     const x=c.getContext('2d'),y=t.getContext('2d');y.drawImage(e.m,0,0);y.globalCompositeOperation='source-in';y.fillStyle=OWN[owner].c;y.fillRect(0,0,W,H);
@@ -175,6 +178,10 @@ function drawUnit(u){
     const hid=u.eff&&u.eff.hideT>G.t;if(hid)ctx.globalAlpha=0.45;
     const V=VARIANT[u.type],D0=UD[u.type];
     if(D0&&D0.hero){const p0=isoW(u.x,u.y),k=RAD[D0.cls]/6;ctx.strokeStyle='#f2c94c';ctx.lineWidth=2;ell(p0.x,p0.y+0.5,10*k,5*k);ctx.stroke();
+      const im=tintArt('art/mapheroes/'+D0.img,u.owner);
+      if(im){const cav=D0.cls==='cav',h=cav?66:54,w=h*im.width/im.height,f=(Math.cos(u.face)-Math.sin(u.face))>=0?1:-1;
+        const bob=u.moving?Math.abs(Math.sin(u.anim*9))*-2:0,atk=u.state==='attack'&&u.work&&u.cd>rateOf(u)-0.25?3:0;
+        ctx.save();ctx.translate(p0.x+f*atk,p0.y+2+bob);ctx.scale(f,1);ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();ctx.globalAlpha=1;return}
       drawUnit(Object.assign(Object.create(u),{type:D0.base,rtype:u.type,px:true,hero:true},VARIANT_HERO[u.type]||{}));heroBanner(u);ctx.globalAlpha=1;return}
     if(V){const big=V[1].big,p0=big&&isoW(u.x,u.y);if(big){ctx.save();ctx.translate(p0.x,p0.y);ctx.scale(big,big);ctx.translate(-p0.x,-p0.y)}
       drawUnit(Object.assign(Object.create(u),{type:V[0],rtype:u.type,px:true},V[1]));if(big){ctx.restore();heroBanner(u)}ctx.globalAlpha=1;return}
@@ -436,7 +443,7 @@ function drawHwacha(u){
   ctx.fillStyle=O.c;ctx.fillRect(-10,4,20,1.8);ctx.restore();
   for(const wx of [-7,7]){ctx.fillStyle='#3a2614';ctx.beginPath();ctx.arc(x+wx,y-4,3.8,0,7);ctx.fill()}
 }
-const UTOP={fishboat:34,galley:46,chariot:34,gercart:34,dragoon:38,mameluke:40,cataphract:40,hero_ramesses:36,hero_alex:42,scout:38,knight:40,horsearcher:38,camel:42,cuirassier:40,gaema:40,keshik:40,mangudai:38,hero_genghis:40,hero_subutai:42,cannon:30,hwacha:32,ram:30,trebuchet:46,cart:28};
+const UTOP={fishboat:34,galley:46,chariot:34,gercart:34,dragoon:38,mameluke:40,cataphract:40,hero_ramesses:36,hero_alex:42,scout:38,knight:40,horsearcher:38,camel:42,cuirassier:40,gaema:40,keshik:40,mangudai:38,hero_genghis:40,hero_subutai:42,cannon:30,hwacha:32,ram:30,trebuchet:46,cart:28,...Object.fromEntries(Object.entries(RULESETS.civ.UD).filter(([k,d])=>d.hero).map(([k,d])=>[k,d.cls==='cav'?70:58]))};
 function hpBar(x,y,w,f,own){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x-w/2-1,y-1,w+2,5);ctx.fillStyle=own?(f>0.5?'#6fc26b':f>0.25?'#e2a23b':'#e45b4f'):'#e45b4f';ctx.fillRect(x-w/2,y,w*f,3)}
 const LIGHT={dock:50,tc:110,castle:130,tower:60,house:50,barracks:70,market:70,temple:80,wonder:140,mill:40,blacksmith:55,gate:40};
 const DAY_LEN=600;
