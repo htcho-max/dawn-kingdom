@@ -146,7 +146,7 @@ function dipAct(kind,o){
 // ---- diplomacy window ----
 let dipOpen=false;
 function dipToggle(v){dipOpen=v===undefined?!dipOpen:v;const w=document.getElementById('dipwin');if(!w)return;w.hidden=!dipOpen;
-  if(dipOpen){const t=$('#top').offsetHeight+6,p=$('#panel').offsetHeight;w.style.top=t+'px';w.style.maxHeight=Math.max(220,innerHeight-t-p-8)+'px';dipRender(true)}}
+  if(dipOpen){if(G)G.sawDip=1;const t=$('#top').offsetHeight+6,p=$('#panel').offsetHeight;w.style.top=t+'px';w.style.maxHeight=Math.max(220,innerHeight-t-p-8)+'px';dipRender(true)}}
 let dipSig='',dipArm={o:-1,t:0};
 function dipRender(force){
   const btn=document.getElementById('b-dip');if(!btn)return;

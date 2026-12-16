@@ -458,6 +458,10 @@ function render(){
   for(const f of G.fx){if(f.corpse)continue;const p=isoW(f.x,f.y);if(!inView(p.x,p.y,60))continue;const y=p.y-(f.z||0);
     if(f.txt){ctx.globalAlpha=Math.min(1,f.t*1.5);ctx.font='700 '+(f.sz||12)+'px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(20,15,10,.7)';ctx.strokeText(f.txt,p.x,y);ctx.fillStyle=f.c;ctx.fillText(f.txt,p.x,y)}
     else if(f.ring){const a=f.t/f.l,q=isoW(f.x,f.y);ctx.globalAlpha=a;ctx.strokeStyle=f.c;ctx.lineWidth=3;const rr=f.r*(1.1-a*0.6)/T*32;ell(q.x,q.y,rr,rr/2);ctx.stroke()}
+    else if(f.beam){const a=Math.min(1,f.t/1.5,(f.l-f.t)*3),h=420,wd=46+Math.sin(f.t*6)*4;
+      const g=ctx.createLinearGradient(0,p.y-h,0,p.y);g.addColorStop(0,'rgba(255,240,190,0)');g.addColorStop(0.6,'rgba(255,232,160,.55)');g.addColorStop(1,'rgba(255,250,220,.9)');
+      ctx.globalAlpha=a;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(p.x-wd*0.35,p.y-h);ctx.lineTo(p.x+wd*0.35,p.y-h);ctx.lineTo(p.x+wd,p.y);ctx.lineTo(p.x-wd,p.y);ctx.fill();
+      ctx.globalAlpha=a*0.5;ctx.strokeStyle=f.c;ctx.lineWidth=3;const rr=60+(f.l-f.t)*40;ell(p.x,p.y,rr,rr/2);ctx.stroke()}
     else if(f.smoke){const a=f.t/f.l;ctx.globalAlpha=a*0.45;ctx.fillStyle='#4d4b48';ctx.beginPath();ctx.arc(p.x+(1-a)*10,y,3+(1-a)*9,0,7);ctx.fill()}
     else{ctx.globalAlpha=Math.min(1,f.t*2);ctx.fillStyle=f.c;ctx.fillRect(p.x-2,y-2,4,3)}
     ctx.globalAlpha=1}

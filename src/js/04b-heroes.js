@@ -92,6 +92,16 @@ function aiHeroes(o,tc,tcc,vis){
   }
 }
 
+// ---------- a big moment: a beam of light on the map, a card and a fanfare for my own ----------
+function celebrate(x,y,owner,card){
+  G.fx.push({beam:true,x,y,t:7,l:7,c:OWN[owner].c});
+  for(let i=0;i<40;i++){const a=Math.random()*7,s=10+Math.random()*40;G.fx.push({x,y,z:10+Math.random()*60,vz:40+Math.random()*90,g:60,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:2+Math.random()*1.5,c:Math.random()<.6?'#ffe08a':'#fff6d8'})}
+  if(owner===0&&card){play('fanfare');
+    let el=document.getElementById('agescene');
+    if(!el){el=document.createElement('div');el.id='agescene';el.setAttribute('role','status');document.body.appendChild(el)}
+    el.innerHTML=card;el.className='show big';el.onclick=()=>{el.className=''};clearTimeout(el._t);el._t=setTimeout(()=>{el.className=''},6000)}
+  else play('ageup',x,y);
+}
 // ---------- wonders: civilization effects and the five-minute victory ----------
 const WONDER_HOLD=300;
 function wonderTick(dt){
@@ -99,8 +109,9 @@ function wonderTick(dt){
   const ws=G.blds.filter(b=>b.type==='wonder'&&!b.dead&&b.built>=1);
   G.wfx={};for(const w of ws){const c=G.players[w.owner].civ;if(c)(G.wfx[c]=G.wfx[c]||new Set()).add(w.owner)}
   for(const w of ws){
-    if(!w.wT){w.wT=G.t;const n=WONDER_NAME[(civOf(w.owner)||{}).wonder]||'불가사의';
-      toast(w.owner===0?`${n} 완성! ${WONDER_HOLD/60}분 동안 지키면 승리합니다`:`${nameOf(w.owner)}이 ${jo(n,'을','를')} 완성했습니다${G.opt.wonderWin!==false?` — ${WONDER_HOLD/60}분 안에 무너뜨리세요`:''}`,w.owner!==0&&foe(0,w.owner));play('ageup')}
+    if(!w.wT){w.wT=G.t;const wk=(civOf(w.owner)||{}).wonder,n=WONDER_NAME[wk]||'불가사의',cc0=center(w);
+      celebrate(cc0.x,cc0.y,w.owner,`<img class="obj" src="art/wonders/${wk}.webp" alt=""><b>${n} 완성!</b><span>${WONDER_FX[G.players[w.owner].civ]||''}${G.opt.wonderWin!==false?` · ${WONDER_HOLD/60}분 동안 지키면 승리합니다`:''}</span>`);
+      if(w.owner!==0)toast(`${nameOf(w.owner)}이 ${jo(n,'을','를')} 완성했습니다${G.opt.wonderWin!==false?` — ${WONDER_HOLD/60}분 안에 무너뜨리세요`:''}`,foe(0,w.owner))}
     const c=G.players[w.owner].civ,cc=center(w);
     if(c==='japan'||c==='israel')for(const u of G.units){if(u.owner!==w.owner||u.dead||u.gar||Math.hypot(u.x-cc.x,u.y-cc.y)>10*T)continue;
       if(c==='japan'){const b=u.buf||(u.buf={});b.arm=Math.max(b.arm||0,2)}else if(u.hp<u.maxHp)u.hp=Math.min(u.maxHp,u.hp+1)}

@@ -81,8 +81,9 @@ function relicTick(dt){
   for(let o=0;o<G.np;o++){
     const n=relicHold(o);
     if(n>=RELIC_NEED&&!G.players[o].out){
-      if(G.relT[o]==null){G.relT[o]=G.t;play('ageup');
-        toast(o===0?`유물 ${n}개! ${RELIC_HOLD/60}분 동안 사원을 지키면 승리합니다`:`${jo(nameOf(o),'이','가')} 유물 ${n}개를 모았습니다 — ${RELIC_HOLD/60}분 안에 사원을 무너뜨리세요`,o!==0&&foe(0,o))}
+      if(G.relT[o]==null){G.relT[o]=G.t;const tp=G.blds.find(b=>b.owner===o&&b.type==='temple'&&!b.dead&&b.built>=1),tc=tp?center(tp):null;
+        if(tc)celebrate(tc.x,tc.y,o,`<div class="relrow">${G.relics.filter(r=>{const t=templeOf(r);return t&&t.owner===o}).map(r=>`<img src="art/relics/${r.k}.webp" alt="">`).join('')}</div><b>유물 ${n}개를 모았습니다!</b><span>${RELIC_HOLD/60}분 동안 사원을 지키면 승리합니다</span>`);else play('ageup');
+        if(o!==0)toast(`${jo(nameOf(o),'이','가')} 유물 ${n}개를 모았습니다 — ${RELIC_HOLD/60}분 안에 사원을 무너뜨리세요`,o!==0&&foe(0,o))}
       else if(G.t-G.relT[o]>=RELIC_HOLD&&!G.over){
         if(o===0||ally(0,o)&&(!G.dip||G.dip.coop))endGame(true);else endGame(false,`${jo(nameOf(o),'이','가')} 유물 ${n}개를 ${RELIC_HOLD/60}분 동안 지켜 냈습니다.`);return}
     }else if(G.relT[o]!=null){delete G.relT[o];if(o===0)toast('유물을 잃어 유물 승리 시간이 멈췄습니다',true);else if(foe(0,o))toast(`${nameOf(o)}의 유물 승리를 막았습니다!`)}

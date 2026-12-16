@@ -169,12 +169,13 @@ test('wonder: standing five minutes wins; the ger folds and unfolds', { timeout:
       const folded = { tc: G.blds.some((b) => b.owner === 0 && b.type === 'tc'), cart: !!cart, over: G.over };
       cart.x += 4 * 32; const back = R.unfoldGer(cart); R.step(1);
       const w = R.place('wonder', 0, (s.x | 0) - 10, (s.y | 0) - 2); R.step(1);
+      const card = (document.querySelector('#agescene.big b') || {}).textContent;
       const startT = w.wT; R.step(200); const mid = G.over; R.step(110);
-      return { folded, back: !!back && back.type, startT: !!startT, mid, over: G.over };
+      return { folded, back: !!back && back.type, startT: !!startT, mid, over: G.over, card };
     });
     assert.deepEqual(r.folded, { tc: false, cart: true, over: false });
     assert.equal(r.back, 'tc');
-    assert.ok(r.startT); assert.equal(r.mid, false); assert.equal(r.over, true);
+    assert.ok(r.startT); assert.equal(r.mid, false); assert.equal(r.over, true); assert.match(r.card || '', /완성/);
     await g.page.waitForSelector('#overlay h1', { timeout: 5000 });
     assert.match(await g.page.textContent('#overlay h1'), /승리/);
     assert.deepEqual(g.errors, []);
@@ -214,6 +215,23 @@ test('relics: a soldier carries one to the temple, it pays gold, drops when the 
     assert.ok(r.timer); assert.equal(r.mid, false); assert.equal(r.over, true);
     await g.page.waitForSelector('#overlay h1', { timeout: 5000 });
     assert.match(await g.page.textContent('#overlay h1'), /승리/);
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
+
+test('civ guide: walks through heroes, skills and diplomacy', async () => {
+  const g = await openGame();
+  try {
+    await g.ev(() => { localStorage.setItem('dawn.guideHidden', '0'); __rts.newGame({ rules: 'civ', np: 2, size: 64, civs: ['korea', 'japan'], relicWin: true, dip: 'on' }); const G = __rts.G; G.guide = 6; G.players[0].age = 1; });
+    const h4 = (t) => g.page.waitForFunction((t) => (document.querySelector('#guide h4') || {}).textContent === t, t, { timeout: 4000 }).then(() => true);
+    assert.ok(await h4('첫 영웅 부르기'));
+    assert.match(await g.page.textContent('#guide p'), /을지문덕·이순신/);
+    await g.ev(() => { const G = __rts.G, s = G.starts[0]; __rts.spawn('hero_eulji', 0, s.x + 3, s.y + 3); });
+    assert.ok(await h4('영웅 기술 써 보기'));
+    await g.ev(() => { const G = __rts.G; __rts.useSkill(G.units.find((u) => u.type === 'hero_eulji')); });
+    assert.ok(await h4('외교 창 열어 보기'));
+    await g.ev(() => __rts.dipToggle(true));
+    assert.ok(await h4('군대 10명 모으기'));
     assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });

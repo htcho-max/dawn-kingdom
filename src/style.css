@@ -317,4 +317,9 @@ body.touch .qi{padding:6px 10px;font-size:13px}
 #agescene img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin-bottom:10px}
 #agescene b{font-family:var(--f-display);color:var(--brass);font-size:24px}
 #agescene span{color:var(--muted);font-size:13px;margin-top:2px}
+#agescene.big{top:12%;padding-top:14px}
+#agescene .obj{width:auto;max-width:100%;height:220px;aspect-ratio:auto;object-fit:contain;margin:0 auto 10px;filter:drop-shadow(0 0 24px rgba(255,220,140,.55))}
+#agescene .relrow{display:flex;justify-content:center;gap:6px;margin-bottom:10px}
+#agescene .relrow img{width:72px;height:72px;aspect-ratio:auto;object-fit:contain;margin:0;filter:drop-shadow(0 0 10px rgba(255,220,140,.6))}
+@media (max-width:520px){#agescene .obj{height:150px}#agescene .relrow img{width:52px;height:52px}}
 .card .endscene{width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:10px;display:block;margin-bottom:10px}

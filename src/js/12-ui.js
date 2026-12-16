@@ -139,20 +139,34 @@ const GUIDE=[
   {t:'성주 시대로 발전',h:'대장간·마구간·감시탑 중 2종을 짓고 마을회관에서 연구하세요. 기사·충차·성이 열립니다.',done:()=>G.players[0].age>=2},
   {t:'적 마을회관 무너뜨리기',h:'충차와 투석기는 건물에 강합니다. 공격 이동(A)으로 진군하세요.',done:()=>false},
 ];
+// 문명의 시대: the same guide, walking through what is new (heroes, diplomacy, wonders, relics)
+const gHeroes=()=>(civOf(0)&&civOf(0).heroes||[]).map(t=>UD[t].name);
+const CIV_GUIDE=[
+  GUIDE[0],GUIDE[1],GUIDE[2],GUIDE[3],
+  {t:'병영 짓기',h:'처음에는 모든 문명이 평화롭게 시작하지만, 관계가 나빠지면 전쟁이 납니다. 미리 병영을 지어 두세요.',done:()=>gCnt('barracks')>=1},
+  {t:'중세 시대로 발전',h:'마을회관에서 중세 시대를 연구하세요. 식량 400, 벌목소·방앗간·채광소·병영 중 2종이 필요합니다. 중세가 되면 첫 영웅을 부를 수 있습니다.',done:()=>G.players[0].age>=1},
+  {t:'첫 영웅 부르기',h:()=>`마을회관을 고르면 영웅 버튼이 있습니다. 우리 문명의 영웅은 ${gHeroes().join('·')}입니다. 영웅은 주변 병사를 강하게 하고, 쓰러져도 90초 뒤 다시 부를 수 있습니다.`,done:()=>G.units.some(u=>u.owner===0&&!u.dead&&UD[u.type].hero)},
+  {t:'영웅 기술 써 보기',h:'영웅을 고르고 F(또는 기술 버튼)를 누르세요. 적이 많이 모인 곳에서 쓰면 효과가 큽니다. 쓰고 나면 한동안 기다려야 합니다.',done:()=>G.units.some(u=>u.owner===0&&UD[u.type].hero&&u.skT>0)},
+  {t:'외교 창 열어 보기',if:()=>!!G.dip,h:'위의 외교 버튼(D)을 누르세요. 문명마다 관계 점수와 그 이유가 보입니다. 교역 수레를 다른 문명 시장으로 보내면 사이가 좋아지고, 국경이 붙으면 나빠집니다.',done:()=>!!G.sawDip},
+  GUIDE[6],
+  {t:'화약 시대로 발전',h:'대장간·마구간·감시탑 중 2종을 짓고 마을회관에서 연구하세요. 둘째 영웅, 성, 불가사의가 열립니다.',done:()=>G.players[0].age>=2},
+  {t:'사원 짓고 유물 모시기',if:()=>!!G.relics,h:'건설 3쪽에서 사원을 짓고, 병사로 지도의 유물(금빛 마름모)을 우클릭하세요. 유물마다 금이 들어오고, 4개를 3분 지키면 승리합니다.',done:()=>relicHold(0)>=1},
+  {t:'승리하기',h:()=>[G.opt.wonderWin!==false?'불가사의를 짓고 5분 지키기':'',G.relics?'유물 4개를 3분 지키기':'','다른 문명의 마을회관 모두 무너뜨리기'].filter(Boolean).join(', 또는 ')+' 중 하나를 이루면 승리합니다. 불가사의를 지으면 다른 문명들이 경계하니 성벽과 군대로 지키세요.',done:()=>false},
+];
 let guideHidden=null,guideSig='';
 function renderGuide(){
   const el=$('#guide');if(!G||!started||G.over){el.hidden=true;return}
   if(guideHidden===null){try{const v=localStorage.getItem('dawn.guideHidden');guideHidden=v===null?W<720:v==='1'}catch(e){guideHidden=W<720}}
   if(G.scn){el.hidden=false;el.style.top=(topH+10)+'px';renderScnGuide(el);return}
-  if(RULES==='civ'){el.hidden=true;return}
+  const L=RULES==='civ'?CIV_GUIDE.filter(g=>!g.if||g.if()):GUIDE;
   G.guide=G.guide||0;
-  while(G.guide<GUIDE.length-1&&GUIDE[G.guide].done()){toast('목표 달성: '+GUIDE[G.guide].t);play('research');G.guide++}
+  while(G.guide<L.length-1&&L[G.guide].done()){toast('목표 달성: '+L[G.guide].t);play('research');G.guide++}
   el.hidden=false;el.style.top=(topH+10)+'px';
   const sig=G.guide+'|'+guideHidden;if(sig===guideSig)return;guideSig=sig;
-  const g=GUIDE[G.guide],n=GUIDE.length;
+  const g=L[G.guide],n=L.length,hint=typeof g.h==='function'?g.h():g.h;
   el.className=guideHidden?'min':'';
   el.innerHTML=guideHidden?`<button class="gbtn" id="g-open" aria-expanded="false">목표 ${G.guide+1}/${n} · ${g.t}</button>`
-    :`<div class="ghead"><span>목표 ${G.guide+1}/${n}</span><button class="gx" id="g-close" aria-label="목표 접기">접기</button></div><div class="gbar"><b style="width:${G.guide/(n-1)*100}%"></b></div><h4>${g.t}</h4><p>${tt(g.h)}</p>${G.guide+1<n?`<div class="gnext">다음: ${GUIDE[G.guide+1].t}</div>`:''}`;
+    :`<div class="ghead"><span>목표 ${G.guide+1}/${n}</span><button class="gx" id="g-close" aria-label="목표 접기">접기</button></div><div class="gbar"><b style="width:${G.guide/(n-1)*100}%"></b></div><h4>${g.t}</h4><p>${tt(hint)}</p>${G.guide+1<n?`<div class="gnext">다음: ${L[G.guide+1].t}</div>`:''}`;
   const set=v=>{guideHidden=v;try{localStorage.setItem('dawn.guideHidden',v?'1':'0')}catch(e){}renderGuide()};
   const o=$('#g-open'),c=$('#g-close');if(o)o.onclick=()=>set(false);if(c)c.onclick=()=>set(true);
 }

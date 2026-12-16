@@ -11,7 +11,7 @@ function audioInit(){
 }
 function sfxSave(){try{localStorage.setItem('dawn.sfx',JSON.stringify({on:SFX.on,vol:SFX.vol}))}catch(e){}}
 function sfxApply(){if(SFX.out)SFX.out.gain.value=SFX.on?SFX.vol:0;const b=$('#b-snd');if(b){b.textContent=SFX.on?'소리 켬':'소리 끔';b.setAttribute('aria-pressed',SFX.on?'true':'false')}}
-const GAP={chop:90,mine:90,hammer:110,sword:70,arrow:70,death:120,select:60,cmd:60,collapse:300,alert:500,error:250,coin:60,train:150,build:200,research:200,ageup:500,bell:400,place:80,win:0,lose:0,bird:0};
+const GAP={chop:90,mine:90,hammer:110,sword:70,arrow:70,death:120,select:60,cmd:60,collapse:300,alert:500,error:250,coin:60,train:150,build:200,research:200,ageup:500,fanfare:800,bell:400,place:80,win:0,lose:0,bird:0};
 function play(name,wx,wy){
   const ac=SFX.ac;if(!ac||!SFX.on||SFX.vol<=0||ac.state!=='running')return;
   const now=performance.now();if(now-(SFX.last[name]||0)<(GAP[name]===undefined?60:GAP[name]))return;
@@ -42,6 +42,7 @@ function play(name,wx,wy){
     case 'build':[523,659,784].forEach((f,i)=>osc('sine',f,0,0.35,0.12,0.005,t+i*0.08));break;
     case 'research':[587,740,880,1175].forEach((f,i)=>osc('triangle',f,0,0.3,0.09,0.005,t+i*0.07));break;
     case 'ageup':[[392,0],[523,.18],[659,.36],[784,.54],[1047,.74]].forEach(([f,d])=>{osc('sawtooth',f,0,0.5,0.06,0.02,t+d);osc('sine',f*2,0,0.4,0.05,0.02,t+d)});break;
+    case 'fanfare':[[523,0,.25],[523,.2,.12],[523,.34,.12],[659,.5,.3],[784,.85,.3],[1047,1.2,.9]].forEach(([f,d,l])=>{osc('sawtooth',f,0,l+0.15,0.07,0.01,t+d);osc('triangle',f/2,0,l+0.15,0.07,0.01,t+d);osc('sine',f*2,0,l,0.03,0.01,t+d)});noise('lowpass',900,0.5,1.6,0.05,0.4,t+1.2,40);break;
     case 'bell':for(let i=0;i<3;i++){osc('sine',880,0,1.2,0.14,0.005,t+i*0.45);osc('sine',1320,0,0.8,0.07,0.005,t+i*0.45);osc('sine',2210,0,0.4,0.035,0.005,t+i*0.45)}break;
     case 'win':[523,659,784,1047,784,1047].forEach((f,i)=>osc('triangle',f,0,0.4,0.13,0.01,t+i*0.16));break;
     case 'lose':[392,349,311,262].forEach((f,i)=>osc('triangle',f,0,0.55,0.12,0.01,t+i*0.3));break;
