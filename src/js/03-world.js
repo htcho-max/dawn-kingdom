@@ -86,9 +86,10 @@ function genMap(seed,np,layout,mtype){
     if(MT.oasis)for(let a=0;a<6.28;a+=0.35){const d=r+1.3+R()*1.6,x=Math.floor(px+Math.cos(a)*d),y=Math.floor(py+Math.sin(a)*d);if(inb(x,y)&&R()<0.75)tree[idx(x,y)]=1}
   }
   // 5. clear the settlements, then roads: centre (not on lake maps), ring of neighbours, river fords
+  const keep=new Uint8Array(N); // the roads' width: nothing may be placed on them later (a mine on a causeway cut islands off)
   const carve=(x0,y0,x1,y1)=>{const L=Math.hypot(x1-x0,y1-y0)||1;for(let t=0;t<=L;t+=0.5){const x=x0+(x1-x0)*t/L,y=y0+(y1-y0)*t/L;
     for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const tx=Math.floor(x+dx),ty=Math.floor(y+dy);if(!inb(tx,ty))continue;const d=Math.hypot(tx+.5-x,ty+.5-y);
-      if(d<1.6){tree[idx(tx,ty)]=0;G.water[idx(tx,ty)]=0}if(d<0.95)G.road[idx(tx,ty)]=1}}};
+      if(d<1.6){tree[idx(tx,ty)]=0;G.water[idx(tx,ty)]=0;keep[idx(tx,ty)]=1}if(d<0.95)G.road[idx(tx,ty)]=1}}};
   for(const s0 of st)for(let y=0;y<M;y++)for(let x=0;x<M;x++)if((x+.5-s0.x)**2+(y+.5-s0.y)**2<=100){tree[idx(x,y)]=0;G.water[idx(x,y)]=0}
   const byAng=st.slice().sort((a,b)=>Math.atan2(a.y-cy,a.x-cx)-Math.atan2(b.y-cy,b.x-cx));
   for(let i=0;i<byAng.length;i++){const a=byAng[i],b=byAng[(i+1)%byAng.length];if(a!==b&&(byAng.length>2||i===0))carve(a.x,a.y,b.x,b.y)}
@@ -98,7 +99,8 @@ function genMap(seed,np,layout,mtype){
   for(let y=0;y<M;y++)for(let x=0;x<M;x++)if(Math.hypot(x+.5-cx,y+.5-cy)<4.5&&mtype!=='lake')tree[idx(x,y)]=0;
   for(let i=0;i<N;i++)if(G.water[i]){tree[i]=0;G.block[i]=WATER;G.place[i]=WATER}
   // 6. each settlement gets berries, two gold mines and a wood line behind it
-  const near=(sub,x,y,amt)=>{for(let r=0;r<6;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;if(placeRes(sub,x+dx,y+dy,amt))return true}return false};
+  const offRoad=(x,y,w)=>{for(let j=y;j<y+w;j++)for(let i=x;i<x+w;i++)if(inb(i,j)&&keep[idx(i,j)])return false;return true};
+  const near=(sub,x,y,amt)=>{for(let r=0;r<6;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;if(offRoad(x+dx,y+dy,sub==='mine'?2:1)&&placeRes(sub,x+dx,y+dy,amt))return true}return false};
   for(const s0 of st){
     const away=Math.atan2(s0.y-cy,s0.x-cx)+(R()-.5)*0.4,at=(a,d)=>({x:Math.round(s0.x+Math.cos(a)*d),y:Math.round(s0.y+Math.sin(a)*d)});
     const b=at(away+1.35+(R()-.5)*0.4,6.5);for(const [dx,dy] of [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[1,2]])placeRes('berry',b.x+dx-1,b.y+dy-1,125);
@@ -113,6 +115,8 @@ function genMap(seed,np,layout,mtype){
   for(let k=0;k<Math.round((np*1.2+area*2)*(MT.oasis?1.7:1));k++){const q=spot(14);if(q)near('mine',q.x,q.y,900)}
   for(let k=0;k<Math.round(area*3*(MT.oasis?0.5:1));k++){const q=spot(13);if(q)for(const [dx,dy] of [[0,0],[1,0],[0,1],[1,1],[2,0]])placeRes('berry',q.x+dx,q.y+dy,125)}
   for(let i=0;i<N;i++)if(tree[i]){const x=i%M,y=(i/M)|0;placeRes('tree',x,y,100)}
+  for(const r of G.res){let on=false;for(let y=r.ty;y<r.ty+r.h&&!on;y++)for(let x=r.tx;x<r.tx+r.w;x++)if(keep[idx(x,y)]){on=true;break}if(on){r.dead=true;occupy(r,false)}}
+  G.res=G.res.filter(r=>!r.dead);
 }
 function setMap(m){
   MW=MH=m;N=m*m;gS=new Float32Array(N);from=new Int32Array(N);seen=new Int32Array(N);shut=new Int32Array(N);stamp=0;
