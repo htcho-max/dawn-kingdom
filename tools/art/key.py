@@ -57,7 +57,7 @@ for p in sorted(glob.glob(os.path.join(SRC, '*.png')) + glob.glob(os.path.join(S
         sq.resize((192, 192), Image.LANCZOS).save(os.path.join(d, name[5:] + '_icon.webp'), quality=88, method=6)
     elif name.startswith('map_'):                               # heroes on the map: full figure facing lower right, magenta = team colour
         d = os.path.join(OUT, 'mapheroes'); os.makedirs(d, exist_ok=True)
-        c = img.crop(bbox); a = np.asarray(c).astype(np.float32)
+        c = img.crop(bbox); c = c.crop(c.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()); a = np.asarray(c).astype(np.float32)  # trim faint specks so the base sits on the footprint
         r, g, b_, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
         w = np.clip((np.minimum(r, b_) - g - 50) / 80, 0, 1) * (np.minimum(r, b_) > 90)
         v = np.clip(np.maximum(r, b_) * 1.1, 0, 255); out = a.copy()
@@ -90,7 +90,7 @@ for p in sorted(glob.glob(os.path.join(SRC, '*.png')) + glob.glob(os.path.join(S
         sqi.resize((128, 128), Image.LANCZOS).save(os.path.join(d, name[5:] + '.webp'), quality=88, method=6)
     elif name.startswith('bld_'):                               # civ buildings: base + team-colour mask
         d = os.path.join(OUT, 'blds'); os.makedirs(d, exist_ok=True)
-        c = img.crop(bbox); a = np.asarray(c).astype(np.float32)
+        c = img.crop(bbox); c = c.crop(c.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()); a = np.asarray(c).astype(np.float32)  # trim faint specks so the base sits on the footprint
         r, g, b_, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
         w = np.clip((np.minimum(r, b_) - g - 50) / 80, 0, 1) * (np.minimum(r, b_) > 90)   # how magenta (team colour) a pixel is
         v = np.clip(np.maximum(r, b_) * 1.1, 0, 255)                                          # its shading

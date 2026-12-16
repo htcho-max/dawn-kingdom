@@ -40,7 +40,10 @@ writeFileSync(join(root, 'dist', 'index.html'), full);
 writeFileSync(join(root, 'dist', 'artifact.html'), artifact);
 
 // PWA files: manifest, icons, and a service worker stamped with this build's hash.
-const version = createHash('sha256').update(full).digest('hex').slice(0, 12);
+// (pictures count too: a redrawn image under the same name must replace the cached one)
+const hash = createHash('sha256').update(full);
+for (const sub of readdirSync(join(root, 'src', 'art')).sort()) for (const f of readdirSync(join(root, 'src', 'art', sub)).sort()) hash.update(sub + '/' + f).update(readFileSync(join(root, 'src', 'art', sub, f)));
+const version = hash.digest('hex').slice(0, 12);
 writeFileSync(join(root, 'dist', 'sw.js'), src('sw.js').replace('__VERSION__', version));
 copyFileSync(join(root, 'src', 'manifest.webmanifest'), join(root, 'dist', 'manifest.webmanifest'));
 mkdirSync(join(root, 'dist', 'icons'), { recursive: true });
