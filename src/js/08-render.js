@@ -134,6 +134,11 @@ function drawFarm(b,a){
 function drawRes(r){
   if(r.sub==='tree'){const set=G.mtype==='desert'?PALMS:TREES,p=isoT(r.tx+.5,r.ty+.5),s=set[Math.floor(r.v*set.length)];ctx.drawImage(s.c,p.x-s.ax,p.y-s.ay,s.w,s.h);return}
   const a=isoT(r.tx,r.ty);
+  if(r.sub==='fish'){const c=isoT(r.tx+.5,r.ty+.5),tm=performance.now()/1000,n=Math.max(2,Math.ceil(6*r.amount/r.max));
+    ctx.strokeStyle='rgba(230,250,255,.35)';ctx.lineWidth=1;ell(c.x,c.y,14+Math.sin(tm*2+r.v*9)*2,7);ctx.stroke();
+    for(let i=0;i<n;i++){const t=tm*0.8+i*1.9+r.v*7,x=c.x+Math.cos(t)*9,y=c.y+Math.sin(t)*4.5,dir=Math.cos(t+Math.PI/2)>0?1:-1;
+      ctx.fillStyle='rgba(205,225,235,.9)';ctx.beginPath();ctx.ellipse(x,y,3.4,1.5,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(x-dir*3,y);ctx.lineTo(x-dir*5.5,y-1.8);ctx.lineTo(x-dir*5.5,y+1.8);ctx.fill()}
+    return}
   if(r.sub==='berry'){const s=BUSH;ctx.drawImage(s.c,a.x-s.ox,a.y-s.oy,s.w,s.h);
     const c=isoT(r.tx+.5,r.ty+.5),n=Math.ceil(9*r.amount/r.max);ctx.fillStyle='#d8344a';
     for(let i=0;i<n;i++){const t=i*2.4+r.v*6;ctx.beginPath();ctx.arc(c.x+Math.cos(t)*8,c.y-7+Math.sin(t)*5,1.7,0,7);ctx.fill()}
@@ -147,7 +152,24 @@ function drawRes(r){
 }
 const SKIN='#e0b48c';
 function limb(x1,y1,x2,y2,c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+// ships: a hull on the water, a sail in the tribe's colour; the galley has oars and archers
+function drawShip(u){
+  const p=isoW(u.x,u.y),x=p.x,y=p.y,O=OWN[u.owner],f=(Math.cos(u.face)-Math.sin(u.face))>=0?1:-1,war=u.type==='galley',L=war?20:14,tm=performance.now()/1000,bob=Math.sin(tm*2+u.id)*1.2;
+  ctx.strokeStyle='rgba(235,250,255,.45)';ctx.lineWidth=1.2;ell(x,y+1,L+4,5);ctx.stroke();
+  if(u.moving){ctx.strokeStyle='rgba(235,250,255,.5)';ctx.beginPath();ctx.moveTo(x-f*L,y+2);ctx.lineTo(x-f*(L+12),y+5);ctx.moveTo(x-f*L,y-1);ctx.lineTo(x-f*(L+12),y-4);ctx.stroke()}
+  ctx.save();ctx.translate(x,y+bob);ctx.scale(f,1);
+  ctx.fillStyle='#5a3a20';ctx.strokeStyle='#2a1a0e';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-L,-6);ctx.lineTo(L+4,-8);ctx.quadraticCurveTo(L-2,2,L-6,3);ctx.lineTo(-L+4,3);ctx.quadraticCurveTo(-L-1,0,-L,-6);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#7a5432';ctx.fillRect(-L+2,-7.5,L*2-4,2);
+  if(war){ctx.strokeStyle='#3a2614';ctx.lineWidth=1;for(let i=0;i<5;i++){const ox=-L+6+i*7,s=Math.sin(tm*5+i)*2;ctx.beginPath();ctx.moveTo(ox,-2);ctx.lineTo(ox-3+s,7);ctx.stroke()}
+    ctx.fillStyle=O.c;ctx.fillRect(-L+3,-6,L*2-8,1.6)}
+  const mh=war?34:24;ctx.strokeStyle='#3a2614';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(0,-7-mh);ctx.stroke();
+  ctx.fillStyle=O.c;ctx.strokeStyle=shade(O.c,-0.4);ctx.beginPath();ctx.moveTo(0,-9-mh);ctx.quadraticCurveTo(war?13:9,-7-mh*0.55,0,-11);ctx.lineTo(-1,-11);ctx.lineTo(-1,-9-mh);ctx.fill();ctx.stroke();
+  if(u.type==='fishboat'){ctx.strokeStyle='rgba(230,220,190,.7)';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(L-4,-7);ctx.lineTo(L+8,4);ctx.stroke();if(u.carry&&u.carry.n>0){ctx.fillStyle='#c8d8e0';ctx.fillRect(-6,-10,6,3)}}
+  else{ctx.fillStyle=SKIN;for(const ox of [-8,6]){ctx.beginPath();ctx.arc(ox,-11,2,0,7);ctx.fill()}}
+  ctx.restore();
+}
 function drawUnit(u){
+  if(UD[u.type].ship)return drawShip(u);
   if(!u.lb&&!u.px){const p0=isoW(u.x,u.y),k=RAD[UD[u.type].cls]/6;ctx.fillStyle=OWN[u.owner].c;ctx.globalAlpha=0.4;ell(p0.x,p0.y+0.5,8.5*k,4.2*k);ctx.fill();ctx.globalAlpha=1}
   if(!u.px){ // 문명의 시대 variants and heroes are drawn on top of an existing figure
     const hid=u.eff&&u.eff.hideT>G.t;if(hid)ctx.globalAlpha=0.45;
@@ -414,9 +436,9 @@ function drawHwacha(u){
   ctx.fillStyle=O.c;ctx.fillRect(-10,4,20,1.8);ctx.restore();
   for(const wx of [-7,7]){ctx.fillStyle='#3a2614';ctx.beginPath();ctx.arc(x+wx,y-4,3.8,0,7);ctx.fill()}
 }
-const UTOP={chariot:34,gercart:34,dragoon:38,mameluke:40,cataphract:40,hero_ramesses:36,hero_alex:42,scout:38,knight:40,horsearcher:38,camel:42,cuirassier:40,gaema:40,keshik:40,mangudai:38,hero_genghis:40,hero_subutai:42,cannon:30,hwacha:32,ram:30,trebuchet:46,cart:28};
+const UTOP={fishboat:34,galley:46,chariot:34,gercart:34,dragoon:38,mameluke:40,cataphract:40,hero_ramesses:36,hero_alex:42,scout:38,knight:40,horsearcher:38,camel:42,cuirassier:40,gaema:40,keshik:40,mangudai:38,hero_genghis:40,hero_subutai:42,cannon:30,hwacha:32,ram:30,trebuchet:46,cart:28};
 function hpBar(x,y,w,f,own){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x-w/2-1,y-1,w+2,5);ctx.fillStyle=own?(f>0.5?'#6fc26b':f>0.25?'#e2a23b':'#e45b4f'):'#e45b4f';ctx.fillRect(x-w/2,y,w*f,3)}
-const LIGHT={tc:110,castle:130,tower:60,house:50,barracks:70,market:70,temple:80,wonder:140,mill:40,blacksmith:55,gate:40};
+const LIGHT={dock:50,tc:110,castle:130,tower:60,house:50,barracks:70,market:70,temple:80,wonder:140,mill:40,blacksmith:55,gate:40};
 const DAY_LEN=600;
 // 0 = full day, 1 = deep night; the cycle starts in the morning
 function nightK(){if(!G||G.opt.night===false)return 0;const p=(G.t/DAY_LEN)%1;

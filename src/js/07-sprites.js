@@ -102,7 +102,7 @@ function windowSE(g,P,u,v,z,w,h){poly(g,[P(u,v,z),P(u,v+w,z),P(u,v+w,z+h),P(u,v,
 function door(g,P,u,v,w,h){poly(g,[P(u,v,0),P(u+w,v,0),P(u+w,v,h),P(u,v,h)],'#4a2f1c','#2a1a0e',0.8);line(g,P(u+w/2,v,0),P(u+w/2,v,h),'#2a1a0e',0.6)}
 
 const SPR={};
-const BH={wonder:120,tc:84,house:44,barracks:44,lumber:32,mill:56,mine:34,farm:0,blacksmith:46,stable:40,siege:48,tower:82,wall:26,gate:36,market:42,castle:96,temple:66};
+const BH={wonder:120,tc:84,house:44,barracks:44,lumber:32,mill:56,mine:34,farm:0,blacksmith:46,stable:40,siege:48,tower:82,wall:26,gate:36,market:42,castle:96,temple:66,dock:30};
 function bldSprite(type,owner,variant){
   const key=type+owner+(variant||'');if(SPR[key])return SPR[key];
   const O=OWN[owner],R=rng(type.length*97+owner);
@@ -275,6 +275,15 @@ function bldSprite(type,owner,variant){
     };
     stall(1.85,0.35,O.c);stall(1.85,1.25,'#c9a34a');stall(0.35,1.95,'#c9a34a');stall(1.3,1.95,O.c);
     for(const [u,v] of [[2.45,2.3],[2.65,2.5]]){const q=P(u,v,0);g.fillStyle='#7a5030';g.beginPath();g.ellipse(q[0],q[1]-4,3.4,4.6,0,0,7);g.fill();g.strokeStyle='#3a2614';g.lineWidth=0.7;g.beginPath();g.moveTo(q[0]-3.3,q[1]-5);g.lineTo(q[0]+3.3,q[1]-5);g.moveTo(q[0]-3.3,q[1]-2.5);g.lineTo(q[0]+3.3,q[1]-2.5);g.stroke()}
+  });
+  else if(type==='dock')s=makeSprite(2,2,BH.dock,(g,P)=>{
+    poly(g,[P(0,0,0),P(2,0,0),P(2,2,0),P(0,2,0)],'#8a6a44','rgba(40,25,10,.6)',1);
+    for(let i=0;i<8;i++)line(g,P(0.05,0.25*i,4),P(1.95,0.25*i,4),'rgba(50,30,14,.5)',0.8);
+    box(g,P,0.05,0.05,1.95,1.95,0,4,'#7a5a38','#5e4428','#9a7a52');
+    for(const [u,v] of [[0.1,1.9],[1.9,1.9],[1.9,0.1],[1,1.9],[1.9,1]])box(g,P,u-0.06,v-0.06,u+0.06,v+0.06,-4,9,'#4a3420','#3a2614','#5a4028');
+    box(g,P,0.25,0.25,1.15,1.1,4,18,'#dccaa2','#a8936c');hipRoof(g,P,0.25,0.25,1.15,1.1,18,11,0.1,roof);
+    for(let i=0;i<3;i++){const q=P(1.45+i*0.12,0.45,4);g.fillStyle=i%2?'#7a5030':'#6b4428';g.beginPath();g.ellipse(q[0],q[1]-3,3,4,0,0,7);g.fill()}
+    line(g,P(1.6,1.6,4),P(1.6,1.6,24),'#3a2614',1.2);poly(g,[P(1.6,1.6,24),P(1.6,1.6,17),P(1.6,1.95,20)],O.c,shade(O.c,-0.4),0.6);
   });
   else if(type==='temple')s=makeSprite(3,3,BH.temple,(g,P)=>{ // stand-in while it is built (the finished one uses art/blds/temple)
     foundation(g,P,3,3,'#a89a7e');

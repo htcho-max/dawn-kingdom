@@ -8,12 +8,14 @@ function spawnUnit(type,owner,x,y){
   const u={kind:'unit',id:G.nid++,type,owner,x,y,hp:hp0,maxHp:hp0,gspd:0,state:'idle',path:[],tgt:null,carry:{t:null,n:0},cd:0,repath:0,stuck:0,acq:Math.random()*0.4,face:Math.PI/2,anim:Math.random()*10,gtype:null,moving:false};
   G.units.push(u);return u;
 }
-function freeAround(b,skip=0){
+function freeAround(b,skip=0,ship=false){
+  if(ship){NAV=1;const r=freeAround0(b,skip,true);NAV=0;return r}return freeAround0(b,skip,false)}
+function freeAround0(b,skip,ship){
   let k=0;PO=b.owner;
   for(let r=1;r<8;r++){
     for(let y=b.ty-r;y<b.ty+b.h+r;y++)for(let x=b.tx-r;x<b.tx+b.w+r;x++){
       if(x>b.tx-r&&x<b.tx+b.w+r-1&&y>b.ty-r&&y<b.ty+b.h+r-1)continue;
-      if(walk(x,y)&&!(G.place[idx(x,y)])){if(k++>=skip)return{x:x*T+T/2+(Math.random()*6-3),y:y*T+T/2+(Math.random()*6-3)}}
+      if(walk(x,y)&&(ship||!G.place[idx(x,y)])){if(k++>=skip)return{x:x*T+T/2+(Math.random()*6-3),y:y*T+T/2+(Math.random()*6-3)}}
     }
   }
   return{x:b.tx*T-T/2,y:b.ty*T-T/2};
@@ -23,15 +25,25 @@ function exposed(r){
     if(x>=r.tx&&x<r.tx+r.w&&y>=r.ty&&y<r.ty+r.h)continue;if(walk(x,y))return true}
   return false;
 }
+// separate lakes: a boat only looks for fish in the water it floats on
+function waterBody(){
+  if(G.wbody&&G.wbody.length===N)return G.wbody;const L=new Int16Array(N).fill(-1);let n=0;
+  for(let i=0;i<N;i++){if(!G.water[i]||L[i]>=0)continue;const q=[i];L[i]=n;while(q.length){const c=q.pop(),cx=c%MW,cy=(c/MW)|0;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;if(!inb(nx,ny))continue;const j=idx(nx,ny);if(G.water[j]&&L[j]<0){L[j]=n;q.push(j)}}}n++}
+  return G.wbody=L;
+}
+function dockBody(tx,ty){const wb=waterBody();for(let y=ty-1;y<=ty+2;y++)for(let x=tx-1;x<=tx+2;x++)if(inb(x,y)&&wb[idx(x,y)]>=0)return wb[idx(x,y)];return -1}
+const fishIn=b=>{const wb=waterBody();return G.res.filter(r=>r.sub==='fish'&&!r.dead&&wb[idx(r.tx,r.ty)]===b).length};
 function nearestRes(rt,x,y,maxPx,sub,excl){
+  const wb=sub==='fish'?waterBody():null,wf=wb?wb[idx(Math.max(0,Math.min(MW-1,Math.floor(x/T))),Math.max(0,Math.min(MH-1,Math.floor(y/T))))]:-1;
   let best=null,bd=maxPx;
-  for(const r of G.res){if(r.dead||r.rt!==rt||r===excl)continue;if(sub&&r.sub!==sub)continue;if(r.unr&&G.t-r.unr<180)continue;
-    const d=rectDist(x,y,r);if(d<bd&&exposed(r)){bd=d;best=r}}
+  for(const r of G.res){if(r.dead||r.rt!==rt||r===excl)continue;if(sub?r.sub!==sub:r.sub==='fish')continue;if(wf>=0&&wb[idx(r.tx,r.ty)]!==wf)continue;if(r.unr&&G.t-r.unr<180)continue;
+    const d=rectDist(x,y,r);if(d<bd){const nv=NAV;NAV=r.sub==='fish'?1:0;const ex=exposed(r);NAV=nv;if(ex){bd=d;best=r}}}
   return best;
 }
-function nearestDrop(owner,rt,x,y){
+function nearestDrop(owner,rt,x,y,ship){
   let best=null,bd=1e9;
-  for(const b of G.blds){if(b.dead||b.owner!==owner||b.built<1)continue;const D=BD[b.type];if(!D.drop||!D.drop.includes(rt))continue;
+  for(const b of G.blds){if(b.dead||b.owner!==owner||b.built<1)continue;const D=BD[b.type];if(!D.drop||!D.drop.includes(rt)||ship&&b.type!=='dock')continue;
     const d=rectDist(x,y,b);if(d<bd){bd=d;best=b}}
   return best;
 }
@@ -40,7 +52,7 @@ function nearestDrop(owner,rt,x,y){
 function resetU(u){u.path=[];u.tgt=null;u.stuck=0;u.resume=null;u.leash=null;u.aggr=false;u.work=false;u.gspd=0}
 function cmdMove(u,x,y){resetU(u);u.state='move';pathTo(u,null,x,y)}
 function cmdAttack(u,t){resetU(u);u.state='attack';u.tgt=t}
-function cmdGather(u,o){if(u.type!=='villager')return;resetU(u);u.state='gather';u.tgt=o;u.gtype=rtOf(o);if(u.carry.t&&u.carry.t!==u.gtype)u.carry={t:null,n:0}}
+function cmdGather(u,o){if(u.type==='fishboat'?o.sub!=='fish':u.type!=='villager'||o.sub==='fish')return;resetU(u);u.state='gather';u.tgt=o;u.gtype=rtOf(o);if(u.carry.t&&u.carry.t!==u.gtype)u.carry={t:null,n:0}}
 function cmdBuild(u,b){if(u.type!=='villager')return;resetU(u);u.state='build';u.tgt=b}
 function cmdReturn(u,b){resetU(u);u.state='return';u.dropT=b}
 function cmdAmove(u,x,y){resetU(u);u.state='amove';u.dest={x,y};pathTo(u,null,x,y)}
@@ -109,7 +121,8 @@ function bonusOf(src,tgt){const D=UD[src.type];return D&&D.bonus&&tgt.kind==='un
 const leashOf=u=>u.stance==='def'?4*T:10*T;
 function acquire(u,incB){
   const D=UD[u.type],los=(D.los+(D.at==='p'?G.players[u.owner].m.prng:0))*T;let best=null,bd=los;
-  if(!D.onlyBld)for(const e of G.units){if(e.dead||e.gar||!foe(e.owner,u.owner)||(e.eff&&e.eff.hideT>G.t))continue;const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<bd){bd=d;best=e}}
+  const melee=D.at!=='p';
+  if(!D.onlyBld)for(const e of G.units){if(e.dead||e.gar||!foe(e.owner,u.owner)||(e.eff&&e.eff.hideT>G.t))continue;if(melee&&!D.ship&&UD[e.type].ship)continue;const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<bd){bd=d;best=e}}
   if(!best&&(incB||D.onlyBld&&u.aggr))for(const b of G.blds){if(b.dead||!foe(b.owner,u.owner))continue;const d=rectDist(u.x,u.y,b);if(d<bd){bd=d;best=b}}
   return best;
 }
@@ -142,7 +155,8 @@ function unstick(u){
     if(walk(tx+dx,ty+dy)){u.x=(tx+dx)*T+T/2;u.y=(ty+dy)*T+T/2;u.path=[];return}
   }
 }
-function updUnit(u,dt){
+function updUnit(u,dt){NAV=UD[u.type].ship?1:0;updUnit0(u,dt);NAV=0}
+function updUnit0(u,dt){
   const D=UD[u.type];PO=u.owner;
   u.cd=Math.max(0,u.cd-dt);u.moving=false;
   unstick(u);
@@ -205,15 +219,15 @@ function updUnit(u,dt){
         }
         const prevSub=o&&o.kind==='res'?o.sub:null;
         o=prevSub?nearestRes(u.gtype,u.x,u.y,8*T,prevSub):null;
-        if(!o&&u.gtype)o=nearestRes(u.gtype,u.x,u.y,14*T,u.gtype==='food'?'berry':null);
-        if(!o&&u.gtype==='food')o=freeFarm(u.owner,u,14*T);
+        if(!o&&u.gtype)o=nearestRes(u.gtype,u.x,u.y,D.ship?24*T:14*T,u.gtype==='food'?(D.ship?'fish':'berry'):null);
+        if(!o&&u.gtype==='food'&&!D.ship)o=freeFarm(u.owner,u,14*T);
         if(!o){if(u.carry.n>0){u.state='return';u.path=[];u.tgt=null}else{resetU(u);u.state='idle'}break}
         u.tgt=o;u.path=[];
       }
       if(u.carry.t&&u.carry.t!==rtOf(o))u.carry={t:null,n:0};
       if(u.carry.n>=capOfU(u)){u.state='return';u.path=[];u.dropT=null;break}
       const farm=o.kind==='bld';
-      const r=approach(u,o,farm?0.5:T,dt);
+      const r=approach(u,o,farm?0.5:D.ship?1.6*T:T,dt);
       if(r===-1){const alt=farm?null:nearestRes(u.gtype,u.x,u.y,10*T,o.sub,o);if(alt){u.tgt=alt;u.path=[]}else{resetU(u);u.state='idle'}break}
       if(r===1){
         const c=center(o);u.face=Math.atan2(c.y-u.y,c.x-u.x);
@@ -230,16 +244,16 @@ function updUnit(u,dt){
     case 'return':{
       if(!u.carry.n){u.state=u.tgt&&!u.tgt.dead?'gather':'idle';break}
       let d=u.dropT;
-      if(!d||d.dead)d=u.dropT=nearestDrop(u.owner,u.carry.t,u.x,u.y);
+      if(!d||d.dead)d=u.dropT=nearestDrop(u.owner,u.carry.t,u.x,u.y,D.ship);
       if(!d){u.state='idle';break}
-      const r=approach(u,d,T,dt);
+      const r=approach(u,d,D.ship?2*T:T,dt);
       if(r===-1){u.dropT=null;u.state='idle';break}
       if(r===1){
         const n=Math.round(u.carry.n);G.players[u.owner][u.carry.t]+=n;G.stats[u.owner].gathered+=n;
         if(u.owner===0){const c=center(d);G.fx.push({x:u.x,y:u.y,z:30,vz:18,txt:'+'+n,c:RCOL[u.carry.t],t:1.1})}
         u.carry={t:null,n:0};u.dropT=null;u.path=[];
         if(u.tgt&&!u.tgt.dead&&!(u.tgt.kind==='bld'&&u.tgt.food<=0))u.state='gather';
-        else{const o=u.gtype&&u.gtype!=='food'?nearestRes(u.gtype,u.x,u.y,10*T):u.gtype==='food'?nearestRes('food',u.x,u.y,10*T,'berry'):null;if(o){u.tgt=o;u.state='gather'}else{u.state='idle'}}
+        else{const o=u.gtype&&u.gtype!=='food'?nearestRes(u.gtype,u.x,u.y,10*T):u.gtype==='food'?nearestRes('food',u.x,u.y,D.ship?24*T:10*T,D.ship?'fish':'berry'):null;if(o){u.tgt=o;u.state='gather'}else{u.state='idle'}}
       }
       break;}
     case 'build':{
@@ -291,12 +305,14 @@ function updBld(b,dt){
         b.qt=0;b.queue.shift();
         if(isT)applyTech(b.owner,t);
         else{
-          const p=freeAround(b,Math.floor(Math.random()*4));const u=spawnUnit(t,b.owner,p.x,p.y);G.stats[b.owner].trained++;if(t==='cart')u.homeM=b;if(b.owner===0)play('train',p.x,p.y);
+          const p=freeAround(b,Math.floor(Math.random()*4),!!UD[t].ship);const u=spawnUnit(t,b.owner,p.x,p.y);G.stats[b.owner].trained++;if(t==='cart')u.homeM=b;if(b.owner===0)play('train',p.x,p.y);
           if(b.rally){
             const ro=b.rally.obj;
-            if(ro&&!ro.dead&&u.type==='villager'&&(ro.kind==='res'||ro.type==='farm'))cmdGather(u,ro);
+            if(ro&&!ro.dead&&u.type==='villager'&&(ro.kind==='res'&&ro.sub!=='fish'||ro.type==='farm'))cmdGather(u,ro);
+            else if(ro&&!ro.dead&&u.type==='fishboat'&&ro.sub==='fish')cmdGather(u,ro);
             else cmdMove(u,b.rally.x+(Math.random()-.5)*20,b.rally.y+(Math.random()-.5)*20);
           }else if(b.owner===0&&u.type==='villager')autoTask(u);
+          else if(u.type==='fishboat'){const f=nearestRes('food',u.x,u.y,30*T,'fish');if(f)cmdGather(u,f)}
         }
       }
     }
@@ -381,7 +397,7 @@ let SEP_DT=1/30;
 function separate(){
   const C=24,grid=new Map();
   for(const u of G.units){if(u.dead||u.gar)continue;const k=((u.x/C)|0)*8192+((u.y/C)|0);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(u)}
-  const pair=(a,b)=>{let dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>22||Math.abs(dy)>22)return;
+  const pair=(a,b)=>{let dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>22||Math.abs(dy)>22)return;if(!UD[a.type].ship!==!UD[b.type].ship)return;
     const mn=RAD[UD[a.type].cls]+RAD[UD[b.type].cls];let d=Math.hypot(dx,dy);if(d>=mn)return;
     if(d<0.01){dx=Math.random()-.5;dy=Math.random()-.5;d=Math.hypot(dx,dy)}
     const push=Math.min((mn-d)*0.5,SEP_DT*30),nx=dx/d,ny=dy/d;
@@ -391,7 +407,7 @@ function separate(){
     for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)pair(a[i],a[j]);
     for(const [ox,oy] of [[1,-1],[1,0],[1,1],[0,1]]){const b=grid.get((gx+ox)*8192+gy+oy);if(b)for(const u of a)for(const v of b)pair(u,v)}}
 }
-function shift(u,dx,dy){PO=u.owner;const nx=u.x+dx,ny=u.y+dy;if(walkPx(nx,ny)){u.x=nx;u.y=ny}}
+function shift(u,dx,dy){PO=u.owner;NAV=UD[u.type].ship?1:0;const nx=u.x+dx,ny=u.y+dy;if(walkPx(nx,ny)){u.x=nx;u.y=ny}NAV=0}
 
 // ---------- vision ----------
 const fogC=document.createElement('canvas');fogC.width=MW;fogC.height=MH;const fogX=fogC.getContext('2d');let fogImg=fogX.createImageData(MW,MH);

@@ -23,7 +23,7 @@ function aiThink(o){
   const tcc=center(tc),tcx=tcc.x/T,tcy=tcc.y/T;
   const mx=MW/2-tcx,my=MH/2-tcy,ml=Math.hypot(mx,my)||1,fx=mx/ml,fy=my/ml; // facing the map centre
   const mine=G.units.filter(u=>u.owner===o&&!u.dead);
-  const vills=mine.filter(u=>u.type==='villager'&&!u.gar),army=mine.filter(u=>u.type!=='villager'&&!u.gar&&!u.relic&&!u.relicGo);
+  const vills=mine.filter(u=>u.type==='villager'&&!u.gar),army=mine.filter(u=>u.type!=='villager'&&!u.gar&&!u.relic&&!u.relicGo&&!UD[u.type].ship);
   const myB=G.blds.filter(b=>b.owner===o&&!b.dead);
   const count=t=>myB.filter(b=>b.type===t).length;
   const pop=mine.length,cap=capOf(o),age=P.age;
@@ -72,7 +72,7 @@ function aiThink(o){
   const wantVills=vills.length<DF.vills;
   for(const b of myB){
     if(ai.armyCap!==undefined&&army.length>=ai.armyCap)break;
-    if(!BD[b.type].train||b.type==='tc'||b.type==='market'||b.built<1||b.queue.length>=2)continue;
+    if(!BD[b.type].train||b.type==='tc'||b.type==='market'||b.type==='dock'||b.built<1||b.queue.length>=2)continue;
     const t=aiPickUnit(b);if(!t)continue;const c=UD[t].cost;
     const minDef=army.length<4,wantCastle=age>=2&&DF.stable&&!count('castle')&&count('siege')>0&&b.type!=='castle';
     const reserve=wonderSave&&!minDef?800:heroSave&&!minDef?200:saving&&!minDef?(age===0?400:700):wantVills?50:0,greserve=wonderSave&&!minDef?600:heroSave&&!minDef?200:saving&&!minDef&&age===1?250:wantCastle&&!minDef?400:0,wreserve=wonderSave&&!minDef?800:wantCastle&&!minDef?400:0;
@@ -99,6 +99,7 @@ function aiThink(o){
   const busy=new Set([ai.scoutId,...(ai.raid?ai.raid.ids:[]),...(ai.atk?ai.atk.ids:[]),...(ai.flank?ai.flank.ids:[])]);
   aiScout(o,ai,tcc);
   aiHeroes(o,tc,tcc,vis);
+  aiNaval(o,ai,tcc,myB,vills,vis,age,saving);
   if(G.relics)aiRelics(o,army,tcc);
   // defense: only against enemies we can see near our (or a nearby ally's) buildings
   let threat=null,td=14*T;
@@ -259,6 +260,29 @@ function aiWatchAttack(o,ai,vis,tcc){
     ai.atk=null;ai.flank=null;ai.waveAt=G.t+50;ai.retreats=(ai.retreats||0)+1;
     if(ally(0,o)&&o!==0)toast(nameOf(o)+'의 군대가 불리해서 물러납니다');
   }
+}
+// ---- the sea: a dock when water is close, fishing boats, and galleys to answer enemy ships ----
+function aiNaval(o,ai,tcc,myB,vills,vis,age,saving){
+  const P=G.players[o];
+  if(ai.coastT===undefined||G.t-ai.coastT>150){ai.coastT=G.t;ai.coast=null;const tx=Math.floor(tcc.x/T),ty=Math.floor(tcc.y/T);
+    for(let r=2;r<20&&!ai.coast;r++)for(let dy=-r;dy<=r&&!ai.coast;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;if(canPlace('dock',tx+dx,ty+dy,o,true)&&(fishIn(dockBody(tx+dx,ty+dy))>0||G.mtype==='islands')){ai.coast={x:tx+dx,y:ty+dy};break}}}
+  const docks=myB.filter(b=>b.type==='dock');
+  if(!docks.length){if(ai.coast&&vills.length>=10&&!saving&&P.wood>=200)aiBuild('dock',ai.coast.x+1,ai.coast.y+1,null,vills);return}
+  const dock=docks.find(b=>b.built>=1);if(!dock)return;
+  const mine=G.units.filter(u=>u.owner===o&&!u.dead),boats=mine.filter(u=>u.type==='fishboat'),gal=mine.filter(u=>u.type==='galley');
+  const dc=center(dock),fishNear=fishIn(dockBody(dock.tx,dock.ty));
+  for(const u of boats)if(u.state==='idle'){const f=nearestRes('food',u.x,u.y,40*T,'fish');if(f)cmdGather(u,f)}
+  const foeShips=vis.filter(e=>UD[e.type]&&UD[e.type].ship).length,known=aiKnown(o,ai),foeDock=known.find(b=>b.type==='dock');
+  const wantG=age>=1?Math.min(6,foeShips+(foeDock?2:0)+(G.mtype==='islands'?2:0)):0;
+  if(!dock.queue.length){
+    if(gal.length<wantG&&afford(o,UD.galley.cost)&&!saving)queueItem(dock,'galley');
+    else if(boats.length<Math.min(4,fishNear)&&afford(o,UD.fishboat.cost)&&vills.length>=8)queueItem(dock,'fishboat');
+  }
+  // galleys: chase ships and docks we know about, otherwise guard our own dock
+  const tgt=vis.find(e=>UD[e.type]&&UD[e.type].ship)||foeDock;
+  for(const u of gal){if(u.state!=='idle')continue;
+    if(tgt&&gal.length>=Math.min(3,wantG)){const c=center(tgt);cmdAmove(u,c.x,c.y)}
+    else if(Math.hypot(u.x-dc.x,u.y-dc.y)>8*T)cmdMove(u,dc.x+(Math.random()-.5)*120,dc.y+(Math.random()-.5)*120)}
 }
 function aiPickUnit(b){
   const o=AIO,P=G.players[o],opts=trainOf(b).filter(t=>UD[t].age<=P.age);if(!opts.length)return null;

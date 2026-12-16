@@ -11,6 +11,7 @@
     dragoon:{...U.cuirassier,name:'용기병',hp:140,atk:13,at:'p',range:3,rate:2,arm:[1,2],bonus:{siege:12,arch:3},age:3,shot:true,desc:'말을 타고 총을 쏘는 근대 기병. 야포와 소총병의 옆을 칩니다. 총검병에게 약합니다.'},
     fieldgun:{...U.cannon,name:'야포',hp:160,atk:22,siege:80,range:9,rate:4.5,speed:30,bonus:{inf:6,siege:12},age:3,desc:'빠르게 다루는 근대 대포. 모여 있는 보병과 건물을 부숩니다. 용기병에게 약합니다.'},
     gatling:{name:'기관포',cls:'siege',hp:160,atk:5,at:'p',arm:[1,4],range:7,rate:0.4,speed:28,los:9,cost:{wood:150,gold:150},time:30,bmul:0,age:3,shot:true,volley:2,bonus:{inf:4,arch:2},desc:'여러 총열을 돌려 쉬지 않고 쏘는 근대 무기. 보병 무리를 막는 데 가장 강합니다. 용기병과 야포에 약합니다.'},
+    fishboat:C.fishboat,galley:{...C.galley,desc:'활을 쏘는 싸움배. 물가의 유닛·건물과 다른 배를 공격합니다. 물 위에서만 다닙니다.'},
     gercart:{name:'접은 게르',cls:'trade',hp:400,atk:0,at:'m',arm:[2,6],range:0.9,rate:9,speed:44,los:8,cost:{},time:1,bmul:0,age:0,noAtk:true,desc:'접어서 수레에 실은 마을회관. 원하는 곳에서 펼치면 다시 마을회관이 됩니다.'},
     // 중국
     chukonu:{...U.crossbow,name:'연노병',hp:35,atk:4,rate:1.2,range:4,cost:{wood:40,gold:40},volley:3,civ:'china',age:1,desc:'중국 고유 유닛. 한 번에 화살 세 발을 쏘는 연사 석궁. 보병 무리에 강하고 기병에 약합니다.'},

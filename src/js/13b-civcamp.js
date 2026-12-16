@@ -22,13 +22,15 @@ function scnWall(a,b,gap,w,offs=[0]){
 }
 // a palisade of walls across the approach, d tiles from a toward b, with openings at the given offsets
 function scnPalisade(o,a,b,d,half,gaps){
-  const l=Math.hypot(b.x-a.x,b.y-a.y)||1,dx=(b.x-a.x)/l,dy=(b.y-a.y)/l,cx=a.x+dx*d,cy=a.y+dy*d;let n=0;
+  const l=Math.hypot(b.x-a.x,b.y-a.y)||1,dx=(b.x-a.x)/l,dy=(b.y-a.y)/l,cx=a.x+dx*d,cy=a.y+dy*d;let n=0,dry=0;
   for(let y=Math.floor(cy-half-2);y<=cy+half+2;y++)for(let x=Math.floor(cx-half-2);x<=cx+half+2;x++){
     const rx=x+.5-cx,ry=y+.5-cy,al=rx*dx+ry*dy,pr=-rx*dy+ry*dx;
+    if(Math.abs(al)<=3&&gaps.some(g=>Math.abs(pr-g)<1.6)&&inb(x,y)&&G.water[idx(x,y)]){const i=idx(x,y);G.water[i]=0;G.block[i]=null;G.place[i]=null;dry=1} // openings stay dry
+    if(Math.abs(al)<=4&&gaps.some(g=>Math.abs(pr-g)<1.6))for(const r of G.res)if(!r.dead&&r.tx===x&&r.ty===y&&r.sub==='tree'){r.dead=true;occupy(r,false)}
     if(Math.abs(al)>0.8||Math.abs(pr)>half||gaps.some(g=>Math.abs(pr-g)<1.3))continue;
     for(const r of G.res)if(!r.dead&&r.tx===x&&r.ty===y){r.dead=true;occupy(r,false)}
     if(canPlace('wall',x,y,-1,false)){placeBld('wall',o,x,y,true);n++}}
-  G.res=G.res.filter(r=>!r.dead);return n;
+  G.res=G.res.filter(r=>!r.dead);if(dry){G.wbody=null;bakeTerrain(G.seed)}return n;
 }
 const scnWaveDone=(S,i)=>!!S.w[i]&&S.w[i].every(id=>!G.units.some(u=>u.id===id&&!u.dead));
 const scnHero=(o,t)=>G.units.find(u=>u.owner===o&&u.type===t&&!u.dead);

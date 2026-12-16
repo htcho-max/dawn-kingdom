@@ -2,13 +2,13 @@
 // ---------- world creation ----------
 function placeRes(sub,tx,ty,amt){
   const w=sub==='mine'?2:1,h=w;
-  for(let y=ty;y<ty+h;y++)for(let x=tx;x<tx+w;x++)if(!inb(x,y)||G.place[idx(x,y)])return null;
-  const r={kind:'res',id:G.nid++,sub,rt:sub==='tree'?'wood':sub==='berry'?'food':'gold',tx,ty,w,h,amount:amt,max:amt,v:Math.random()};
+  for(let y=ty;y<ty+h;y++)for(let x=tx;x<tx+w;x++)if(!inb(x,y)||(sub==='fish'?G.place[idx(x,y)]!==WATER:G.place[idx(x,y)]))return null;
+  const r={kind:'res',id:G.nid++,sub,rt:sub==='tree'?'wood':sub==='berry'||sub==='fish'?'food':'gold',tx,ty,w,h,amount:amt,max:amt,v:Math.random()};
   occupy(r,true);G.res.push(r);return r;
 }
 function occupy(o,on){
   const farm=o.kind==='bld'&&o.type==='farm';
-  for(let y=o.ty;y<o.ty+o.h;y++)for(let x=o.tx;x<o.tx+o.w;x++){const i=idx(x,y);G.place[i]=on?o:null;if(!farm)G.block[i]=on?o:null}
+  for(let y=o.ty;y<o.ty+o.h;y++)for(let x=o.tx;x<o.tx+o.w;x++){const i=idx(x,y),wt=!on&&G.water&&G.water[i]?WATER:null;G.place[i]=on?o:wt;if(!farm)G.block[i]=on?o:wt}
 }
 function placeBld(type,owner,tx,ty,complete){
   const D=BD[type];
@@ -22,6 +22,7 @@ function canPlace(type,tx,ty,owner,margin){
     if(!inb(x,y)||G.place[idx(x,y)])return false;
     if(owner===0&&!G.exp[idx(x,y)])return false;
   }
+  if(D.coast){let wn=0;for(let y=ty-1;y<=ty+D.h;y++)for(let x=tx-1;x<=tx+D.w;x++)if(inb(x,y)&&G.water[idx(x,y)]&&G.block[idx(x,y)]===WATER)wn++;if(wn<2)return false}
   if(margin){
     for(let y=ty-1;y<=ty+D.h;y++)for(let x=tx-1;x<=tx+D.w;x++){
       if(x>=tx&&x<tx+D.w&&y>=ty&&y<ty+D.h)continue;
@@ -124,6 +125,15 @@ function teamsFor(opt,np){
   return Array.from({length:np},(_,i)=>100+i);
 }
 const teamTag=o=>G&&G.team&&G.team[o]<100?TEAM_N[G.team[o]]:'';
+// fish: shoals in open water near the shore (fishing boats from a dock gather them)
+function placeFish(){
+  const cand=[];for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const i=idx(x,y);if(G.place[i]!==WATER)continue;let land=0,wat=0;
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const j=idx(x+dx,y+dy);if(G.water[j])wat++;else land++}
+    if(land>=2&&wat>=14&&G.starts.every(s=>Math.hypot(s.x-x,s.y-y)>5))cand.push([x,y])}
+  const n=Math.min(30,Math.round(cand.length/14));let made=0;
+  for(let k=0;k<n*8&&made<n&&cand.length;k++){const [x,y]=cand[Math.floor(Math.random()*cand.length)];
+    if(G.res.some(r=>r.sub==='fish'&&Math.hypot(r.tx-x,r.ty-y)<3))continue;if(placeRes('fish',x,y,225))made++}
+}
 function newGame(opt){
   opt=Object.assign({diff:'normal',size:64,np:2,layout:'ring',teams:'ffa',mtype:'grass'},opt||{});
   if(typeof opt==='string')opt={diff:opt,size:64,np:2,layout:'ring',teams:'ffa'};
@@ -144,6 +154,7 @@ function newGame(opt){
   bakeTerrain(seed);
   let tc0=null;
   G.starts.forEach((s,i)=>{const tc=placeBld('tc',i,Math.round(s.x-1.5),Math.round(s.y-1.5),true);if(i===0)tc0=tc;for(let k=0;k<3;k++){const q=freeAround(tc,k*3);spawnUnit('villager',i,q.x,q.y)}const q=freeAround(tc,10);spawnUnit('scout',i,q.x,q.y)});
+  placeFish();
   G.relics=null;G.relT={};if(opt.relicWin&&RULES==='civ')placeRelics();
   sel=[];placing=null;paused=false;
   computeVis();

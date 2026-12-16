@@ -33,6 +33,8 @@ const UD={
   knight:{name:'기사',cls:'cav',hp:130,atk:10,at:'m',arm:[2,2],range:0.9,rate:1.8,speed:80,los:6,cost:{food:60,gold:75},time:20,bmul:0.6,age:2,bonus:{arch:2,siege:10},desc:'단단한 중기병. 창병 무리는 피하세요.'},
   longbow:{name:'장궁병',cls:'arch',hp:35,atk:6,at:'p',arm:[0,1],range:7,rate:2,speed:56,los:9,cost:{wood:35,gold:40},time:14,bmul:0.3,age:2,bonus:{inf:2},desc:'성에서만 훈련하는 장거리 궁수. 탑보다 멀리서 쏩니다. 기병에게 약합니다.'},
   trebuchet:{name:'투석기',cls:'siege',hp:150,atk:0,siege:90,at:'m',arm:[1,10],range:11,rate:6,speed:24,los:12,cost:{wood:200,gold:200},time:30,bmul:0,age:2,onlyBld:true,proj:'stone',desc:'아주 먼 거리에서 건물·성벽을 부숩니다. 유닛은 공격하지 못하니 호위가 필요합니다.'},
+  fishboat:{name:'고기잡이배',cls:'ship',ship:true,hp:60,atk:0,at:'m',arm:[0,2],range:0.9,rate:9,speed:62,los:6,cost:{wood:75},time:20,bmul:0,age:0,noAtk:true,desc:'부두에서 만드는 배. 물고기(물 위의 은빛 무리)를 잡아 부두로 나릅니다. 한 번에 15씩.'},
+  galley:{name:'전투선',cls:'ship',ship:true,hp:170,atk:6,at:'p',arm:[1,4],range:6,rate:2.2,speed:64,los:8,cost:{wood:120,gold:40},time:28,bmul:0.6,age:1,bonus:{ship:4},desc:'활을 쏘는 싸움배. 물가의 유닛·건물과 다른 배를 공격합니다. 물 위에서만 다닙니다.'},
   cart:{name:'교역 수레',cls:'trade',hp:70,atk:0,at:'m',arm:[0,1],range:0.9,rate:9,speed:66,los:5,cost:{food:100,gold:50},time:18,bmul:0,age:1,noAtk:true,desc:'다른 시장을 우클릭하면 두 시장을 오가며 금을 벌어 옵니다. 멀수록 많이 법니다.'},
   horsearcher:{name:'궁기병',cls:'cav',hp:70,atk:6,at:'p',arm:[1,2],range:4,rate:1.9,speed:86,los:7,cost:{wood:40,gold:60},time:18,bmul:0.3,age:1,bonus:{inf:2},civ:'horse',desc:'바람의 기마족 고유 유닛. 말을 타고 활을 쏘며 보병·궁수를 잡습니다. 창병과 다른 기병에게 약합니다.'},
   skirm:{name:'척후병',cls:'arch',hp:30,atk:3,at:'p',arm:[0,3],range:4,rate:2,speed:56,los:7,cost:{food:25,wood:35},time:12,bmul:0.2,age:1,bonus:{arch:4},civ:'bow',desc:'숲의 궁술족 고유 유닛. 화살에 강하고 궁수를 잘 잡는 값싼 투척병. 기병·검사에게 약합니다.'},
@@ -55,6 +57,7 @@ const BD={
   tower:{name:'감시탑',w:1,h:1,hp:700,cost:{wood:125,gold:25},time:30,los:9,age:1,atk:{dmg:5,range:7,rate:2},gar:5,desc:'다가오는 적에게 화살을 쏩니다. 보병·궁수·일꾼 5명까지 주둔해 화살을 늘립니다. 충차·검사에 약합니다.'},
   market:{name:'시장',w:3,h:3,hp:900,cost:{wood:175},time:40,los:5,age:1,train:['cart'],desc:'식량·목재를 금으로 사고팔고 교역 수레를 만듭니다. 거래할수록 값이 움직입니다.'},
   castle:{name:'성',w:4,h:4,hp:4000,cost:{wood:400,gold:400},time:90,los:10,age:2,atk:{dmg:7,range:8,rate:2,n:3},gar:20,train:['longbow','trebuchet'],desc:'성주 시대의 요새. 화살을 여러 발 쏘고, 장궁병과 투석기를 만듭니다.'},
+  dock:{name:'부두',w:2,h:2,hp:1000,cost:{wood:150},time:30,drop:['food'],train:['fishboat','galley'],los:6,age:0,coast:true,desc:'물가에만 지을 수 있습니다. 고기잡이배와 전투선을 만들고, 잡은 물고기를 받습니다.'},
   wall:{name:'성벽',w:1,h:1,hp:600,cost:{wood:6},time:5,los:2,age:1,desc:'드래그하거나 두 지점을 클릭해 길게 짓습니다. 한 칸에 목재 6.'},
   gate:{name:'성문',w:1,h:1,hp:900,cost:{wood:40},time:12,los:3,age:1,desc:'내 유닛만 지나갈 수 있는 문. 성벽 사이에 끼워 넣으세요.'},
 };
@@ -84,9 +87,9 @@ function applyCivStart(o){const P=G.players[o],m=P.m;
   else if(P.civ==='trade')m.gg*=1.2;
   else if(P.civ==='farm')m.farm+=100;
   else if(P.civ==='egypt')m.farm+=125;}
-const BUILD_PAGES=[['house','farm','lumber','mill','mine','market','tc'],['barracks','blacksmith','stable','siege'],['tower','wall','gate','castle']];
+const BUILD_PAGES=[['house','farm','lumber','mill','mine','dock','market','tc'],['barracks','blacksmith','stable','siege'],['tower','wall','gate','castle']];
 const AGE_N=['암흑 시대','봉건 시대','성주 시대'];
-const CLS_N={vil:'일꾼',inf:'보병',arch:'궁수',cav:'기병',siege:'공성',trade:'교역'};
+const CLS_N={vil:'일꾼',inf:'보병',arch:'궁수',cav:'기병',siege:'공성',trade:'교역',ship:'배'};
 const builtTypes=(o,list)=>list.filter(t=>G.blds.some(b=>b.owner===o&&!b.dead&&b.built>=1&&b.type===t)).length;
 const TD={
   feudal:{name:'봉건 시대',at:'tc',age:0,cost:{food:400},time:45,ageUp:1,req:o=>builtTypes(o,['lumber','mill','mine','barracks'])>=2,reqTxt:'벌목소·방앗간·채광소·병영 중 2종',desc:'창병·궁수·경기병과 대장간·마구간·감시탑·성벽이 열립니다.'},
@@ -108,8 +111,8 @@ const RN={food:'식량',wood:'목재',gold:'금'}, RNS={food:'식량이',wood:'�
 const RCOL={food:'#e0665a',wood:'#b0814f',gold:'#f0c84a'};
 const SUBN={tree:'나무',berry:'열매 덤불',mine:'금광'};
 const KEYS='QWERTYUIO';
-const GRATE={berry:0.75,farm:0.6,tree:0.55,mine:0.5}, CAP=10, POPMAX=75;
-const RAD={vil:6,inf:6,arch:6,cav:9,siege:11,trade:9};
+const GRATE={berry:0.75,farm:0.6,tree:0.55,mine:0.5,fish:0.8}, CAP=10, POPMAX=75;
+const RAD={vil:6,inf:6,arch:6,cav:9,siege:11,trade:9,ship:11};
 const DIFF={
   easy:{name:'쉬움',gather:0.75,vills:14,firstAt:480,interval:240,wave:4,maxBar:1,barAt:11,train:1.25,feudalAt:13,castleAt:99,maxAge:1,towers:0,stable:false,raid:false,flank:false},
   normal:{name:'보통',gather:1,vills:22,firstAt:330,interval:180,wave:5,maxBar:2,barAt:9,train:1,feudalAt:11,castleAt:18,maxAge:2,towers:1,stable:true,raid:true,raidInt:160,flank:true},

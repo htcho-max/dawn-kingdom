@@ -42,7 +42,7 @@ function commandsFor(){
     cmds.push({label:'기술: '+S.name,img:UD[h.type].img,cost:{},key:'F',tip:S.txt+` (다시 쓰기까지 ${S.cd}초)`,run:()=>useSkill(h),ok:()=>skillReady(h)})}}
   {const gc=own.find(u=>u.type==='gercart');if(gc)cmds.push({label:'게르 펼치기',cost:{},tip:'이 자리에 마을회관을 다시 세웁니다.',run:()=>unfoldGer(gc),ok:()=>true})}
   if(own.some(u=>u.type==='villager')){
-    for(const t of BUILD_PAGES[buildPage]){if(t==='temple'&&!G.relics)continue;const ba=bldAge(t),lock=ba>P.age;cmds.push({label:BD[t].name,cost:BD[t].cost,lock:lock?AGE_N[ba]:null,tip:BD[t].desc,run:()=>startPlace(t),ok:()=>!lock&&afford(0,BD[t].cost)})}
+    for(const t of BUILD_PAGES[buildPage]){if(t==='temple'&&!G.relics||t==='dock'&&!G.water.some(Boolean))continue;const ba=bldAge(t),lock=ba>P.age;cmds.push({label:BD[t].name,cost:BD[t].cost,lock:lock?AGE_N[ba]:null,tip:BD[t].desc,run:()=>startPlace(t),ok:()=>!lock&&afford(0,BD[t].cost)})}
     const nav=(label,pg,tip)=>cmds.push({label,cost:{},nav:true,tip,run:()=>{buildPage=pg;renderPanel(true)},ok:()=>true});
     if(buildPage===0)nav('군사 ▸',1,'병영·대장간·마구간·공성 작업장');
     if(buildPage===1){nav('방어 ▸',2,'감시탑·성벽·성문·성');nav('◂ 경제',0,'집·농장·자원 건물·시장')}

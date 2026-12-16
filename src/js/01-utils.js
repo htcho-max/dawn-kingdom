@@ -3,7 +3,9 @@
 const idx=(x,y)=>y*MW+x;
 const inb=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH;
 let PO=-1; // owner whose gates count as open for the current walk query
-const walk=(x,y)=>{if(!inb(x,y))return false;const b=G.block[idx(x,y)];return!b||(b.type==='gate'&&b.owner===PO&&b.built>=1)};
+let NAV=0; // 1 while moving a ship: only open water is walkable
+const walk=(x,y)=>{if(!inb(x,y))return false;const b=G.block[idx(x,y)];if(NAV)return b===WATER;return!b||(b.type==='gate'&&b.owner===PO&&b.built>=1)};
+const isShip=u=>!!(u&&u.kind==='unit'&&UD[u.type]&&UD[u.type].ship);
 const walkPx=(x,y)=>walk(Math.floor(x/T),Math.floor(y/T));
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function rectDist(x,y,o){const x0=o.tx*T,y0=o.ty*T,x1=x0+o.w*T,y1=y0+o.h*T;return Math.hypot(Math.max(x0-x,0,x-x1),Math.max(y0-y,0,y-y1))}
@@ -33,7 +35,7 @@ function speedOf(u){const D=UD[u.type];let s=D.speed;if(D.cls==='vil')s*=G.playe
   if(u.eff){if(u.eff.rushT>G.t)s*=1.3;if(u.eff.slowT>G.t)s*=0.5}
   if(u.relic)s*=0.85;
   return u.gspd?Math.min(s,u.gspd):s}
-function capOfU(u){return CAP+G.players[u.owner].m.carry}
+function capOfU(u){return UD[u.type].ship?15:CAP+G.players[u.owner].m.carry}
 function calcDmg(src,tgt){
   if(src.kind==='bld'){const D=BD[src.type];return Math.max(1,D.atk.dmg+G.players[src.owner].m.patk+(civIs(src.owner,'stone')?1:0)-armOf(tgt)[1])}
   const D=UD[src.type];

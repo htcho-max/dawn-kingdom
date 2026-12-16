@@ -28,7 +28,8 @@ function astar(sx,sy,goal,hx,hy,maxN){
   for(let c=end;c!==s&&c>=0;c=from[c])out.push(c);
   out.reverse();return{path:out,ok:found>=0};
 }
-function pathTo(u,o,px,py){
+function pathTo(u,o,px,py){NAV=isShip(u)?1:0;const r=pathTo0(u,o,px,py);NAV=0;return r}
+function pathTo0(u,o,px,py){
   PO=u.owner;
   const sx=Math.max(0,Math.min(MW-1,Math.floor(u.x/T))),sy=Math.max(0,Math.min(MH-1,Math.floor(u.y/T)));
   let goal,hx,hy,fin=null;

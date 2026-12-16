@@ -87,3 +87,33 @@ test('hills give +25% damage and +1 range; night falls and can be turned off; ca
     assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });
+
+test('the sea: a dock on the shore, fishing boats bring fish, a galley sinks an enemy boat, melee stays on land', { timeout: 120_000 }, async () => {
+  const g = await openGame();
+  try {
+    const r = await g.ev(() => {
+      const R = __rts; R.newGame({ np: 2, size: 64, mtype: 'lake', night: false }); const G = R.G, out = {};
+      G.ais[1].noWave = true; G.exp.fill(1);
+      out.fish = G.res.filter((q) => q.sub === 'fish').length;
+      const s = G.starts[0]; let spot = null;
+      for (let rr = 0; rr < 40 && !spot; rr++) for (let dy = -rr; dy <= rr && !spot; dy++) for (let dx = -rr; dx <= rr; dx++) { const x = Math.round(s.x) + dx, y = Math.round(s.y) + dy; if (R.dbg.canPlace('dock', x, y, 0, false) && R.fishIn(R.dockBody(x, y)) > 0) { spot = [x, y]; break; } }
+      out.inland = R.dbg.canPlace('dock', Math.round(s.x) + 3, Math.round(s.y) + 3, 0, false);
+      const d = R.place('dock', 0, spot[0], spot[1]); G.players[0].wood = 2000; G.players[0].gold = 1000; G.players[0].age = 1;
+      R.place('house', 0, Math.round(s.x) - 5, Math.round(s.y) + 3); R.place('house', 0, Math.round(s.x) + 4, Math.round(s.y) + 4);
+      R.queue(d, 'fishboat'); R.queue(d, 'galley'); R.step(55);
+      const fb = G.units.find((u) => u.type === 'fishboat'), gl = G.units.find((u) => u.type === 'galley');
+      const wet = (u) => !!G.water[Math.floor(u.y / 32) * 64 + Math.floor(u.x / 32)];
+      out.boats = [!!fb && wet(fb), !!gl && wet(gl)];
+      const f0 = G.players[0].food; R.step(100); out.food = G.players[0].food - f0; out.stillWet = wet(fb);
+      let e = null; for (let k = 1; k < 9 && !e; k++) for (const [dx, dy] of [[k, 0], [-k, 0], [0, k], [0, -k], [k, k], [-k, -k], [k, -k], [-k, k]]) { const x = Math.floor(gl.x / 32) + dx, y = Math.floor(gl.y / 32) + dy; if (G.water[y * 64 + x] && R.dockBody(x, y) === R.dockBody(Math.floor(gl.x / 32), Math.floor(gl.y / 32))) { e = R.spawn('fishboat', 1, x + 0.5, y + 0.5); break; } }
+      R.step(40); out.sunk = !e || e.dead || e.hp < e.maxHp; out.gal = [gl.state, gl.tgt && gl.tgt.type, e && Math.round(Math.hypot(e.x - gl.x, e.y - gl.y) / 32), e && e.state];
+      const m = R.spawn('militia', 1, spot[0] - 1, spot[1] - 1); R.step(10); out.milDry = !wet(m);
+      out.saved = JSON.parse(R.ser()).res.filter((q) => q[1] === 'fish').length > 0;
+      return out;
+    });
+    assert.ok(r.fish > 4, `fish ${r.fish}`); assert.equal(r.inland, false);
+    assert.deepEqual(r.boats, [true, true]); assert.ok(r.food >= 15, `food ${r.food}`); assert.ok(r.stillWet);
+    assert.ok(r.sunk, 'sunk ' + JSON.stringify(r.gal)); assert.ok(r.milDry, 'milDry'); assert.ok(r.saved, 'saved');
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
