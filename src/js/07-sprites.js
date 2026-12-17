@@ -24,7 +24,7 @@ function centerOn(o){const c=center(o);centerIso(isoW(c.x,c.y))}
 function setZoom(z,sx,sy){
   if(sx===undefined){sx=W/2;sy=viewCenterY()}
   const ix=sx/Z+cam.x,iy=sy/Z+cam.y;
-  Z=Math.max(0.55,Math.min(1.8,z));
+  Z=Math.max(MW>=128?0.4:0.55,Math.min(1.8,z));
   cam.x=ix-sx/Z;cam.y=iy-sy/Z;clampCam();
 }
 

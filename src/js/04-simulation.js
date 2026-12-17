@@ -122,7 +122,7 @@ const leashOf=u=>u.stance==='def'?4*T:10*T;
 function acquire(u,incB){
   const D=UD[u.type],los=(D.los+(D.at==='p'?G.players[u.owner].m.prng:0))*T;let best=null,bd=los;
   const melee=D.at!=='p';
-  if(!D.onlyBld)for(const e of G.units){if(e.dead||e.gar||!foe(e.owner,u.owner)||(e.eff&&e.eff.hideT>G.t))continue;if(melee&&!D.ship&&UD[e.type].ship)continue;const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<bd){bd=d;best=e}}
+  if(!D.onlyBld)for(const e of G.units){if(e.dead||e.gar)continue;const dx=e.x-u.x,dy=e.y-u.y;if(dx>bd||dx<-bd||dy>bd||dy<-bd||!foe(e.owner,u.owner)||(e.eff&&e.eff.hideT>G.t))continue;if(melee&&!D.ship&&UD[e.type].ship)continue;const d=Math.hypot(dx,dy);if(d<bd){bd=d;best=e}}
   if(!best&&(incB||D.onlyBld&&u.aggr))for(const b of G.blds){if(b.dead||!foe(b.owner,u.owner))continue;const d=rectDist(u.x,u.y,b);if(d<bd){bd=d;best=b}}
   return best;
 }
@@ -321,11 +321,12 @@ function updBld(b,dt){
     b.cd-=dt;
     if(b.cd<=0){
       const c=center(b),rng2=(D.atk.range+G.players[b.owner].m.prng)*T,tg=[];
-      for(const e of G.units){if(e.dead||e.gar||!foe(e.owner,b.owner)||(e.eff&&e.eff.hideT>G.t))continue;const d=Math.hypot(e.x-c.x,e.y-c.y);if(d<rng2)tg.push([d,e])}
+      for(const e of G.units){if(e.dead||e.gar)continue;const dx=e.x-c.x,dy=e.y-c.y;if(dx>rng2||dx<-rng2||dy>rng2||dy<-rng2||!foe(e.owner,b.owner)||(e.eff&&e.eff.hideT>G.t))continue;const d=Math.hypot(dx,dy);if(d<rng2)tg.push([d,e])}
       if(tg.length){tg.sort((a,b2)=>a[0]-b2[0]);b.cd=D.atk.rate;
         const n=(D.atk.n||1)+b.garrison.length,k=Math.min(3,tg.length);
         if(b.owner===0||visibleTo0(b))play('arrow',c.x,c.y);
         for(let i=0;i<n;i++){const [d,e]=tg[i%k];G.proj.push({x0:c.x+(Math.random()-.5)*16,y0:c.y+(Math.random()-.5)*16,z0:b.type==='tower'?68:52,x1:e.x,y1:e.y,z1:10,t:-i*0.05,d:d/420});damage(e,calcDmg(b,e),b)}}
+      else b.cd=0.25; // nothing in range: look again shortly, not every frame
     }
   }
   for(const u of b.garrison)u.hp=Math.min(u.maxHp,u.hp+dt*0.8);

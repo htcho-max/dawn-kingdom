@@ -51,7 +51,7 @@ function civTabHTML(){
   <div class="setrow">
     <label class="field">상대<select id="cv-np">${[2,3,4,5,6].map(n=>`<option value="${n}" ${n===(pref.np||3)?'selected':''}>${n-1}문명</option>`).join('')}</select></label>
     <label class="field">난이도<select id="cv-diff">${Object.entries(DIFF).map(([k,v])=>`<option value="${k}" ${k===(pref.diff||'normal')?'selected':''}>${v.name}</option>`).join('')}</select></label>
-    <label class="field">땅<select id="cv-size"><option value="64" ${pref.size===96?'':'selected'}>작은 땅</option><option value="96" ${pref.size===96?'selected':''}>넓은 땅</option></select></label>
+    <label class="field">땅<select id="cv-size">${[[64,'작은 땅'],[96,'넓은 땅'],[128,'광대한 땅'],[192,'끝없는 땅']].map(([v,n])=>`<option value="${v}" ${(pref.size||64)===v?'selected':''}>${n}</option>`).join('')}</select></label>
     <label class="field">승리 조건<select id="cv-win">${(()=>{const cur=(pref.wonderWin===false?0:1)+(pref.relicWin?2:0);return[[1,'정복 + 불가사의'],[3,'정복 + 불가사의 + 유물'],[2,'정복 + 유물'],[0,'정복만']].map(([v,n])=>`<option value="${v}" ${v===cur?'selected':''}>${n}</option>`).join('')})()}</select></label>
     <label class="field">외교<select id="cv-dip"><option value="on" ${!pref.dip||pref.dip==='on'?'selected':''}>외교 · 끝까지 남는 문명이 승리</option><option value="coop" ${pref.dip==='coop'?'selected':''}>외교 · 동맹 함께 승리</option><option value="off" ${pref.dip==='off'?'selected':''}>외교 없음 · 모두 적</option></select></label>
     <label class="field">지형<select id="cv-mt">${Object.entries(MTYPES).map(([k,v])=>`<option value="${k}" ${k===(pref.mtype||'grass')?'selected':''}>${v.name}</option>`).join('')}</select></label>
@@ -86,6 +86,7 @@ function showStart(tab){
     <label><input type="radio" name="sz" value="64">작은 땅<small>64×64 · 최대 4부족</small></label>
     <label><input type="radio" name="sz" value="96">넓은 땅<small>96×96 · 최대 6부족</small></label>
     <label><input type="radio" name="sz" value="128">광대한 땅<small>128×128 · 최대 8부족</small></label>
+    <label><input type="radio" name="sz" value="192">끝없는 땅<small>192×192 · 최대 8부족</small></label>
   </div>
   <div class="setrow">
     <label class="field">지형<select id="opt-mtype">${Object.entries(MTYPES).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}</select></label>

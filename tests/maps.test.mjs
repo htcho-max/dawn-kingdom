@@ -6,7 +6,7 @@ test('every map type generates with all town centres reachable', { timeout: 180_
   const g = await openGame();
   try {
     for (const mtype of ['grass', 'forest', 'river', 'desert', 'lake', 'islands']) {
-      for (const [size, np, layout] of [[64, 4, 'ring'], [128, 8, 'scatter']]) {
+      for (const [size, np, layout] of [[64, 4, 'ring'], [128, 8, 'scatter'], [192, 6, 'ring']]) {
         const r = await g.ev((o) => {
           __rts.newGame(o);
           const G = __rts.G, tcs = G.blds.filter((b) => b.type === 'tc');
