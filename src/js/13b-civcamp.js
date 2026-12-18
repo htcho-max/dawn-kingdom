@@ -201,7 +201,68 @@ const CSCN=[
       {t:'모두 정복하거나 불가사의로 승리',done:()=>false},
     ],
     check(S){return null}},
+
+  // ---- 2부 ----
+  {id:'c-ansi',set:'civ',part:2,name:'안시성',civ:'korea',scene:'ansi',hero:null,learn:'성벽과 탑으로 버티기',
+    story:['645년, 당나라 황제가 대군을 이끌고 고구려로 쳐들어왔습니다.','요동의 성들이 하나씩 무너졌지만, 작은 안시성만은 끝까지 성문을 열지 않았습니다.','당나라 군은 성 앞에 흙산까지 쌓으며 석 달 동안 성을 두드렸습니다.'],
+    brief:'성벽과 감시탑으로 둘러싸인 안시성을 12분 동안 지키세요. 당나라 군은 충차와 보병으로 성벽을 부수려 합니다. 무너진 성벽은 일꾼으로 다시 쌓고, 병영에서 궁수·창병을 더 훈련하세요. 성 앞에 흙산(적의 망루)이 올라가면 무너뜨리세요.',
+    opt:{size:64,np:2,mtype:'grass',layout:'ring',diffs:['normal','normal']},passive:[1],noHero:[0,1],armyCap:{1:0},names:{1:'당나라'},limit:720,
+    goals:[{t:'12분 동안 안시성 지키기',done:()=>G.t>=720},{t:'흙산(적의 망루) 무너뜨리기',show:S=>!!S.mound,done:S=>!!S.mound&&!G.blds.some(b=>b.id===S.mound&&!b.dead)}],
+    setup(S){const P=G.players[0];P.age=1;P.tech.add('feudal');P.food=600;P.wood=700;P.gold=300;
+      const s=startOf(0),tc=tcOf(0);scnRing(0,s.x,s.y,7.5,[Math.atan2(G.starts[1].y-s.y,G.starts[1].x-s.x)+Math.PI/2],3);
+      scnBuildNear('barracks',0,s.x-4,s.y+3);scnBuildNear('blacksmith',0,s.x+3,s.y+3);for(let i=0;i<4;i++)scnBuildNear('house',0,s.x-4+i*2,s.y-4);
+      scnSpawnNear('villager',0,tc,5);scnSpawnNear('crossbow',0,tc,8);scnSpawnNear('pikeman',0,tc,6);
+      G.players[1].age=1;S.next=60;S.k=0},
+    tick(S){if(G.t>=270&&!S.mound){const a=startOf(0),b=startOf(1),l=Math.hypot(b.x-a.x,b.y-a.y),m=scnBuildNear('tower',1,a.x+(b.x-a.x)/l*12,a.y+(b.y-a.y)/l*12);
+        if(m){S.mound=m.id;m.maxHp=m.hp=1400;const c=center(m);G.pings.push({x:c.x,y:c.y,t:8});toast('당나라 군이 성 앞에 흙산을 쌓았습니다! 무너뜨리세요',true);play('alert')}}
+      if(G.t<S.next)return;S.next+=85;S.k++;const k=S.k,me=tcOf(0);if(!me)return;
+      scnWave(1,[['manatarms',1+k],['crossbow',Math.floor(k/2)],['ram',k>=3?1+Math.floor(k/4):0],['knight',Math.max(0,k-5)]],me);
+      toast(k===1?'당나라 군이 성벽으로 몰려옵니다':`당나라 ${k}진이 다가옵니다`,true);play('alert')},
+    check(S){return G.t>=720?'win':null}},
+
+  {id:'c-gwiju',set:'civ',part:2,name:'귀주대첩',civ:'korea',scene:'gwiju',hero:null,learn:'창병으로 기병 막기',
+    story:['1018년, 거란의 소배압이 십만 대군을 이끌고 고려를 쳐들어왔습니다.','강감찬 장군은 강을 막았다 터뜨려 적을 흩어 놓고, 돌아가는 적을 귀주 벌판에서 기다렸습니다.','이 싸움에서 살아 돌아간 거란 군은 수천 명뿐이었다고 전해집니다.'],
+    brief:'거란의 기병 부대가 세 번에 나눠 몰려옵니다. 장창병으로 기병을 막고, 석궁병으로 뒤에서 쏘세요. 세 부대를 모두 물리치면 이깁니다. 개마무사로 달아나는 적을 쫓을 수 있습니다.',
+    opt:{size:64,np:2,mtype:'grass',layout:'ring',diffs:['normal','normal']},passive:[1],noHero:[0,1],armyCap:{1:0},names:{1:'거란'},
+    goals:[{t:'거란 1진 물리치기',done:S=>S.k>=1&&scnWaveDone(S,1)},{t:'거란 2진 물리치기',done:S=>S.k>=2&&scnWaveDone(S,2)},{t:'거란 3진 물리치기',done:S=>S.k>=3&&scnWaveDone(S,3)}],
+    setup(S){const P=G.players[0];P.age=1;P.tech.add('feudal');P.food=800;P.wood=500;P.gold=400;
+      const s=startOf(0),tc=tcOf(0);scnBuildNear('barracks',0,s.x-4,s.y+3);scnBuildNear('stable',0,s.x+4,s.y+3);for(let i=0;i<5;i++)scnBuildNear('house',0,s.x-5+i*2,s.y-5);
+      scnSpawnNear('villager',0,tc,6);const army=scnSpawnNear('pikeman',0,tc,10).concat(scnSpawnNear('crossbow',0,tc,8),scnSpawnNear('gaema',0,tc,4));
+      const b=startOf(1),l=Math.hypot(b.x-s.x,b.y-s.y),hx=(s.x+(b.x-s.x)/l*7)*T,hy=(s.y+(b.y-s.y)/l*7)*T;army.forEach((u,i)=>cmdMove(u,hx+((i%6)-2.5)*18,hy+(Math.floor(i/6)-1)*18));
+      G.players[1].age=1;S.next=50;S.k=0;S.w={}},
+    tick(S){if(S.k>=3||G.t<S.next)return;if(S.k>0&&!scnWaveDone(S,S.k)&&G.t<S.next+80)return;
+      S.k++;const k=S.k,me=tcOf(0);if(!me)return;S.next=G.t+70;
+      S.w[k]=scnWave(1,[['knight',3+k*2],['scout',4+k],['crossbow',k>=2?3:0]],me).map(u=>u.id);
+      toast(['','거란 기병 1진이 들판을 건너옵니다!','거란 2진이 몰려옵니다!','거란의 마지막 부대입니다!'][k],true);play('alert')},
+    check(S){return S.k>=3&&[1,2,3].every(i=>scnWaveDone(S,i))?'win':null}},
+
+  {id:'c-jericho',set:'civ',part:2,name:'여리고 성',civ:'israel',scene:'jericho',hero:'joshua',learn:'영웅 기술로 성벽 부수기',
+    story:['모세의 뒤를 이은 여호수아가 이스라엘 백성을 이끌고 요단강을 건넜습니다.','눈앞에는 높고 두꺼운 성벽으로 둘러싸인 여리고 성이 있습니다.','성경에 따르면 백성이 이레 동안 성을 돌고 나팔을 불며 외치자 성벽이 무너졌습니다.'],
+    brief:'여리고 성은 성벽과 탑으로 둘러싸여 있습니다. 여호수아를 성벽 가까이 데려가 여리고의 나팔(F)을 쓰면 주변 성벽과 건물에 큰 피해를 줍니다. 무너진 틈으로 들어가 여리고의 마을회관을 무너뜨리세요.',
+    opt:{size:64,np:2,mtype:'desert',layout:'ring',diffs:['normal','normal']},passive:[1],noHero:[1],armyCap:{1:8},names:{1:'여리고'},
+    goals:[{t:'여리고 성벽 뚫기',done:S=>S.walls>0&&G.blds.filter(b=>b.owner===1&&b.type==='wall'&&!b.dead).length<S.walls-3},{t:'여리고 마을회관 무너뜨리기',done:()=>!tcOf(1)}],
+    setup(S){const P=G.players[0];P.age=2;P.tech.add('feudal');P.tech.add('castle');P.food=600;P.wood=400;P.gold=400;
+      const s=startOf(0),tc=tcOf(0),e=startOf(1);S.walls=scnRing(1,e.x,e.y,7,[],2);
+      scnBuildNear('barracks',0,s.x-4,s.y+3);for(let i=0;i<4;i++)scnBuildNear('house',0,s.x-4+i*2,s.y-4);scnSpawnNear('villager',0,tc,4);
+      scnSpawnNear('gideon',0,tc,8);scnSpawnNear('slinger',0,tc,8);scnSpawnNear('hero_joshua',0,tc,1);
+      scnSpawnNear('spearman',1,tcOf(1),6);scnSpawnNear('archer',1,tcOf(1),4);G.players[1].age=1},
+    tick(S){scnRevive(S,'hero_joshua',40)},
+    check(S){return tcOf(1)?null:'win'}},
 ];
+// a ring of walls around (cx,cy) at radius r with towers every so often; gates at the given angles. Returns the number of walls.
+function scnRing(o,cx,cy,r,gateAngles,towers){
+  let n=0;const tw=[];
+  for(let a=0;a<Math.PI*2;a+=Math.PI*2/(towers*4))tw.push(a);
+  for(let y=Math.floor(cy-r-1);y<=cy+r+1;y++)for(let x=Math.floor(cx-r-1);x<=cx+r+1;x++){
+    if(!inb(x,y))continue;const d=Math.hypot(x+.5-cx,y+.5-cy);if(Math.abs(d-r)>0.55)continue;
+    for(const q of G.res)if(!q.dead&&q.tx<=x&&x<q.tx+q.w&&q.ty<=y&&y<q.ty+q.h){q.dead=true;occupy(q,false)}
+    if(!canPlace('wall',x,y,-1,false))continue;
+    const ang=Math.atan2(y+.5-cy,x+.5-cx),near=(A,w)=>Math.abs(Math.atan2(Math.sin(ang-A),Math.cos(ang-A)))<w;
+    if(gateAngles.some(A=>near(A,0.12))){placeBld('gate',o,x,y,true);continue}
+    if(tw.some(A=>near(A,0.06))&&!G.blds.some(b=>b.type==='tower'&&b.owner===o&&Math.hypot(b.tx-x,b.ty-y)<3)){placeBld('tower',o,x,y,true);continue}
+    placeBld('wall',o,x,y,true);n++}
+  G.res=G.res.filter(q=>!q.dead);return n;
+}
 const bldAge=t=>{const m=scnDef();return m&&m.bldAge&&m.bldAge[t]!==undefined?m.bldAge[t]:BD[t].age};
 
 // ---- a picture when my civilization reaches a new age (문명의 시대) ----
@@ -217,7 +278,7 @@ function ageScene(age){
 function civMissionStory(i){
   const m=CSCN[i],R=RULESETS.civ,C=m.civ?R.CIV[m.civ]:null;started=false;overlay.hidden=false;
   let pick=null;try{pick=JSON.parse(localStorage.getItem('dawn.civsetup')||'{}').civ}catch(e){}if(!R.CIV[pick])pick=Object.keys(R.CIV)[0];
-  overlay.innerHTML=`<div class="card story"><img class="scene" src="art/scenes/${m.scene}.webp" alt="">
+  overlay.innerHTML=`<div class="card story"><img class="scene" src="art/scenes/${m.scene}.webp" alt="" onerror="this.onerror=null;this.src='art/scenes/age_medieval.webp'">
     <div class="storyrow">${m.hero?`<img class="portrait" src="art/heroes/${m.hero}.webp" alt="">`:''}<div><p class="sub">역사 캠페인 ${i+1} · ${C?C.name:'내 문명 고르기'}</p><h1>${m.name}</h1>${m.story.map(s=>`<p>${s}</p>`).join('')}</div>${m.foe?`<figure class="foe"><img class="portrait" src="art/foes/${m.foe}.webp" alt="${m.foeName} 초상화"><figcaption>상대 · ${m.foeName}</figcaption></figure>`:''}</div>
     ${C?'':`<div class="civpick" role="radiogroup" aria-label="내 문명">${Object.entries(R.CIV).map(([k,c])=>`<label><input type="radio" name="fciv" value="${k}" ${k===pick?'checked':''}><img src="art/emblems/${c.emblem}.webp" alt=""><span>${c.name}</span></label>`).join('')}</div>`}
     <p class="note">${m.brief}</p><div class="row"><button class="go" id="st-go">시작</button><button class="ghost" id="st-back">돌아가기</button></div></div>`;
@@ -226,7 +287,7 @@ function civMissionStory(i){
 function civCampHTML(){
   const cl=campCleared();
   return`<h2>역사 캠페인</h2>${campDiffHTML()}<div class="ccamp">${CSCN.map((m,i)=>{const open=campOpen(i,CSCN),done=cl.includes(m.id),C=m.civ?RULESETS.civ.CIV[m.civ]:{name:'내 문명'};
-    return`<div class="cmis${done?' done':''}${open?'':' locked'}"><img src="art/scenes/${m.scene}.webp" alt=""><div class="cm"><b>${i+1}. ${m.name}</b>
+    return`${m.part===2&&(i===0||CSCN[i-1].part!==2)?'<h3 class="part2">2부</h3>':''}<div class="cmis${done?' done':''}${open?'':' locked'}"><img src="art/scenes/${m.scene}.webp" alt="" onerror="this.onerror=null;this.src='art/scenes/age_medieval.webp'"><div class="cm"><b>${i+1}. ${m.name}</b>
       <small>${C.name} · ${m.learn}${done?' · 완료':''}</small>${done?`<small class="mstars">${starTxt(starsOf(m.id))}</small>`:''}${open?`<button class="go sm" data-cmis="${i}">${done?'다시 하기':'이야기 보기'}</button>`:'<small>앞 임무를 마치면 열립니다</small>'}</div></div>`}).join('')}</div>
 `;
 }

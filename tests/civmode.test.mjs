@@ -483,7 +483,7 @@ test('historical campaign 4–8: each mission starts; river sweep, ger, palisade
       R.step(70); out.charge = G.scn.w.length >= 1;
       return out;
     });
-    assert.equal(r.ids.length, 8);
+    assert.equal(r.ids.length, 11);
     assert.ok(r.fordOpen); assert.ok(r.swept >= 4, `swept ${r.swept}`); assert.equal(r.names4, '수나라');
     assert.deepEqual(r.east, [true, true, 3]);
     assert.equal(r.np6, 5); assert.ok(r.folded);
@@ -498,6 +498,38 @@ test('historical campaign 4–8: each mission starts; river sweep, ger, palisade
     await g.page.click('#st-go');
     const f = await g.ev(() => ({ civ: __rts.G.players[0].civ, dip: !!__rts.G.dip, np: __rts.G.np, scn: __rts.G.scn.id }));
     assert.deepEqual(f, { civ: 'japan', dip: true, np: 4, scn: 'c-final' });
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
+
+test('historical campaign part 2: Ansi walls hold, Gwiju waves come one by one, Joshua\'s trumpet breaks Jericho\'s walls', { timeout: 180_000 }, async () => {
+  const g = await openGame();
+  try {
+    const r = await g.ev(() => {
+      const R = __rts, out = {};
+      R.civMission(8); let G = R.G;
+      out.ansi = [G.scn.id, G.blds.filter((b) => b.owner === 0 && b.type === 'wall').length, G.blds.filter((b) => b.owner === 0 && b.type === 'tower').length, G.names[1]];
+      R.step(65); out.ansiWave = G.units.filter((u) => u.owner === 1 && u.type !== 'villager').length;
+      R.civMission(9); G = R.G; R.step(55); const w1 = G.scn.k;
+      R.step(80); out.gwiju = [w1, G.scn.k === 1 || G.scn.w[1].every((id) => !G.units.some((u) => u.id === id && !u.dead))]; // wave 2 only after wave 1 is beaten
+      R.civMission(10); G = R.G; const h = G.units.find((u) => u.type === 'hero_joshua');
+      const walls = () => G.blds.filter((b) => b.owner === 1 && b.type === 'wall' && !b.dead).length, w0 = walls();
+      const wall = G.blds.filter((b) => b.owner === 1 && b.type === 'wall').sort((a, b) => Math.hypot(a.tx * 32 - h.x, a.ty * 32 - h.y) - Math.hypot(b.tx * 32 - h.x, b.ty * 32 - h.y))[0];
+      R.amove(h, wall.tx - 1, wall.ty - 1); for (let k = 0; k < 60 && Math.hypot(wall.tx * 32 - h.x, wall.ty * 32 - h.y) > 3 * 32; k++) R.step(1);
+      R.useSkill(h); R.step(2); out.jericho = [w0, walls(), G.scn.done.includes(0)];
+      out.ids = R.civCampaign().length;
+      return out;
+    });
+    assert.equal(r.ansi[0], 'c-ansi'); assert.ok(r.ansi[1] >= 30, `walls ${r.ansi[1]}`); assert.ok(r.ansi[2] >= 3); assert.equal(r.ansi[3], '당나라');
+    assert.ok(r.ansiWave >= 2, `wave ${r.ansiWave}`);
+    assert.deepEqual(r.gwiju, [1, true]);
+    assert.ok(r.jericho[0] >= 20 && r.jericho[1] <= r.jericho[0] - 4 && r.jericho[2], JSON.stringify(r.jericho));
+    assert.equal(r.ids, 11);
+    // the campaign list shows a "2부" heading
+    await g.page.evaluate(() => localStorage.setItem('dawn.beta', '1'));
+    await g.page.reload(); await g.page.waitForFunction(() => window.__rts);
+    await g.page.click('[data-tab=civ]');
+    assert.equal(await g.page.locator('.ccamp .part2').count(), 1);
     assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });

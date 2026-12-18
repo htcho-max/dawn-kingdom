@@ -37,7 +37,7 @@
     slinger:{...U.archer,name:'투석병',hp:30,atk:3,range:5,cost:{food:30,wood:20},bonus:{inf:2},civ:'israel',age:0,desc:'이스라엘 고유 유닛. 싸고 멀리 던지는 물맷돌 부대. 보병에 강하고 기병에 약합니다.'},
     gideon:{...U.manatarms,name:'기드온의 용사',hp:60,atk:8,speed:64,cost:{food:50,gold:30},bonus:{siege:6},fear:true,civ:'israel',age:1,desc:'이스라엘 고유 유닛. 횃불과 나팔로 기습하는 용사. 맞은 적은 잠깐 느려집니다.'},
     hero_david:hero({name:'다윗',cls:'arch',hp:380,atk:12,at:'p',range:6,rate:1.4,arm:[1,2],speed:66,cost:first,age:1,civ:'israel',base:'archer',img:'david',aura:{cls:['arch'],atk:2,txt:'주변 원거리 유닛 공격 +2'},skill:{id:'sling',name:'물맷돌',cd:60,txt:'8칸 안의 가장 큰 적(영웅·공성·기병) 하나에게 아주 큰 피해(200).'},bio:'양치기 소년. 물맷돌 하나로 거인 골리앗을 쓰러뜨렸습니다.'}),
-    hero_joshua:hero({name:'여호수아',cls:'inf',hp:500,atk:15,arm:[3,3],speed:62,cost:second,age:2,civ:'israel',base:'militia',img:'joshua',aura:{cls:['all'],spd:0.1,txt:'주변 아군 이동 속도 +10%'},skill:{id:'jericho',name:'여리고의 나팔',cd:120,txt:'주변 7칸의 적 건물·성벽에 아주 큰 피해(500).'},bio:'모세의 뒤를 이은 지도자. 나팔 소리로 여리고 성을 무너뜨렸습니다.'}),
+    hero_joshua:hero({name:'여호수아',cls:'inf',hp:500,atk:15,arm:[3,3],speed:62,cost:second,age:2,civ:'israel',base:'militia',img:'joshua',aura:{cls:['all'],spd:0.1,txt:'주변 아군 이동 속도 +10%'},skill:{id:'jericho',name:'여리고의 나팔',cd:120,txt:'주변 7칸의 적 건물에 아주 큰 피해(500), 성벽·성문은 무너뜨림(1000).'},bio:'모세의 뒤를 이은 지도자. 나팔 소리로 여리고 성을 무너뜨렸습니다.'}),
   });
   // shot flag for Nobunaga is read from his UD entry
   Object.assign(R.CIV,{

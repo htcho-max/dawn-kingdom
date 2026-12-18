@@ -58,7 +58,7 @@ function useSkill(h){
     for(const e of G.units){if(e.dead||e.gar||!foe(h.owner,e.owner))continue;const d=Math.hypot(e.x-h.x,e.y-h.y);if(d>8*T)continue;const r=rank(e);if(r>bs||(r===bs&&d<bd)){bs=r;bd=d;best=e}}
     if(!best){h.skT=G.t+5;if(h.owner===0)toast('물맷돌을 던질 적이 없습니다',true);return false}
     G.proj.push({x0:h.x,y0:h.y,z0:14,x1:best.x,y1:best.y,z1:10,t:0,d:bd/500,stone:true});damage(best,200,h)}
-  else if(S.id==='jericho'){let n=0;for(const b of G.blds)if(!b.dead&&foe(h.owner,b.owner)&&rectDist(h.x,h.y,b)<=R){damage(b,500,h);n++}
+  else if(S.id==='jericho'){let n=0;for(const b of G.blds)if(!b.dead&&foe(h.owner,b.owner)&&rectDist(h.x,h.y,b)<=R){damage(b,b.type==='wall'||b.type==='gate'?1000:500,h);n++}
     if(!n){h.skT=G.t+5;if(h.owner===0)toast('가까이에 무너뜨릴 적 건물이 없습니다',true);return false}}
   else if(S.id==='eastwind'){const pts=[];for(const e of G.units)if(!e.dead&&!e.gar&&foe(h.owner,e.owner)&&Math.hypot(e.x-h.x,e.y-h.y)<=9*T)pts.push(center(e));
     for(const b of G.blds)if(!b.dead&&foe(h.owner,b.owner)&&rectDist(h.x,h.y,b)<=9*T)pts.push(center(b));

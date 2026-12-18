@@ -1,7 +1,7 @@
 'use strict';
 // ---------- campaign stars, achievements, hero speech ----------
 // Stars (both campaigns): ★ clear · ★★ the hero never fell (or, without a hero, no building lost) · ★★★ cleared within the par time.
-const PAR={winter:720,feudal:840,hold:900,'c-david':420,'c-thermo':660,'c-pyramid':1500,'c-salsu':900,'c-eastwind':1200,'c-steppe':1500,'c-nagashino':900,'c-final':2400};
+const PAR={winter:720,feudal:840,hold:900,'c-david':420,'c-thermo':660,'c-pyramid':1500,'c-salsu':900,'c-eastwind':1200,'c-steppe':1500,'c-nagashino':900,'c-final':2400,'c-ansi':720,'c-gwiju':780,'c-jericho':900};
 function missionStars(m){
   const hero=!!m.hero;
   const s2=hero?!G.heroLost0:!G.bldLost0,par=PAR[m.id]||m.limit||900,s3=G.t<=par;
@@ -20,7 +20,8 @@ const ACH=[
   ['modern','근대의 문','문명의 시대에서 근대에 들어서기'],
   ['bigmap','끝없는 땅의 왕','끝없는 땅(192×192)에서 이기기'],
   ['camp','이야기의 끝','클래식 캠페인 6개 모두 마치기'],
-  ['ccamp','역사의 증인','역사 캠페인 8개 모두 마치기'],
+  ['ccamp','역사의 증인','역사 캠페인 1부 8개 모두 마치기'],
+  ['ccamp2','역사의 증인 2','역사 캠페인 2부 3개 모두 마치기'],
   ['stars20','별 수집가','캠페인 별 20개 모으기'],
   ['stars3all','완벽주의자','모든 캠페인 임무에서 별 3개'],
   ['codex20','역사 탐험가','역사 도감 20칸 열기'],
@@ -38,7 +39,8 @@ function achAfterWin(){
     if(RULES==='civ'){if(G.winBy==='wonder')achGet('wonder');else if(G.winBy==='relic')achGet('relic');else achGet('conquest')}}
   const c=campLoad(),cl=c.cleared||[];
   if(SCN.every(m=>cl.includes(m.id)))achGet('camp');
-  if(CSCN.every(m=>cl.includes(m.id)))achGet('ccamp');
+  if(CSCN.filter(m=>!m.part).every(m=>cl.includes(m.id)))achGet('ccamp');
+  if(CSCN.filter(m=>m.part===2).every(m=>cl.includes(m.id)))achGet('ccamp2');
   if(totalStars()>=20)achGet('stars20');
   const st=c.stars||{};if(SCN.concat(CSCN).every(m=>st[m.id]===3))achGet('stars3all');
 }

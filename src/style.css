@@ -357,3 +357,4 @@ body.touch .qi{padding:6px 10px;font-size:13px}
 .edt.on,.edb.on{border-color:var(--brass);color:var(--brass)}
 .field.inl{flex:0 1 160px;margin-left:auto}
 .edwrap{width:100%;max-width:min(576px,58vh);margin:6px auto}.edwrap canvas{width:100%;height:auto;aspect-ratio:1;display:block;border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:crosshair;image-rendering:pixelated}
+.ccamp .part2{grid-column:1/-1;margin:10px 0 0;color:var(--brass)}
