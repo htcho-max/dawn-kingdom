@@ -5,7 +5,7 @@ function spawnUnit(type,owner,x,y){
   let hp0=D.hp+(type==='villager'?G.players[owner].m.vilHp:0);
   if(D.cls==='cav'&&civIs(owner,'horse'))hp0=Math.round(hp0*1.2);
   if(D.hero&&owner===0&&G.t>1)setTimeout(()=>toast(jo(D.name,'이','가')+' 도착했습니다'),50);
-  const u={kind:'unit',id:G.nid++,type,owner,x,y,hp:hp0,maxHp:hp0,gspd:0,state:'idle',path:[],tgt:null,carry:{t:null,n:0},cd:0,repath:0,stuck:0,acq:Math.random()*0.4,face:Math.PI/2,anim:Math.random()*10,gtype:null,moving:false};
+  const u={kind:'unit',id:G.nid++,type,owner,x,y,...(D.hold?{garrison:[]}:{}),hp:hp0,maxHp:hp0,gspd:0,state:'idle',path:[],tgt:null,carry:{t:null,n:0},cd:0,repath:0,stuck:0,acq:Math.random()*0.4,face:Math.PI/2,anim:Math.random()*10,gtype:null,moving:false};
   G.units.push(u);return u;
 }
 function freeAround(b,skip=0,ship=false){
@@ -100,6 +100,7 @@ function kill(o,src){
   if(o.owner!==undefined)G.stats[o.owner].lost++;
   const c=center(o);
   if(o.kind==='bld'&&o.garrison&&o.garrison.length)ungarrison(o);
+  if(o.kind==='unit'&&o.garrison&&o.garrison.length){for(const p of o.garrison.splice(0)){p.gar=null;p.x=o.x;p.y=o.y;kill(p,src)}}
   if(o.kind==='bld'&&o.type!=='farm'&&knownTo0(o))play('collapse',c.x,c.y);else if(o.kind==='unit'&&(o.owner===0||visibleTo0(o)))play('death',c.x,c.y);
   if(o.kind==='bld'){occupy(o,false);if(o.type!=='farm')G.decals.push({x:c.x,y:c.y,type:'rubble',r:o.w*14,t:45});for(let i=0;i<18;i++)G.fx.push({x:c.x+(Math.random()-.5)*o.w*T,y:c.y+(Math.random()-.5)*o.h*T,z:10+Math.random()*30,vz:20+Math.random()*40,g:120,vx:(Math.random()-.5)*20,vy:(Math.random()-.5)*20,t:1.4,c:Math.random()<.5?'#6b5a46':'#8a7a62'});for(let i=0;i<8;i++)G.fx.push({x:c.x+(Math.random()-.5)*o.w*T,y:c.y+(Math.random()-.5)*o.h*T,z:10,vz:12+Math.random()*10,t:2.5,l:2.5,smoke:true})}
   else G.fx.push({x:c.x,y:c.y,corpse:true,t:4,c:OWN[o.owner].c});
@@ -166,7 +167,7 @@ function updUnit0(u,dt){
       u.work=false;
       if(u.type!=='villager'&&!D.noAtk&&!u.relic){u.acq-=dt;if(u.acq<=0){u.acq=0.4;const e=acquire(u,u.aggr);if(e&&!(u.stance==='hold'&&entDist(u,e)>rangeOf(u)*T+4)){u.tgt=e;u.state='attack';u.leash={x:u.x,y:u.y}}}}
       break;
-    case 'move':if(!follow(u,dt)){u.state='idle';u.gspd=0}break;
+    case 'move':if(!follow(u,dt)){u.state='idle';u.gspd=0;if(u.landAt)unload(u)}break;
     case 'amove':{
       u.acq-=dt;
       if(u.acq<=0){u.acq=0.4;const e=acquire(u,true);if(e){const d=u.dest;u.path=[];u.tgt=e;u.state='attack';u.resume=d;u.gspd=0;break}}
@@ -202,6 +203,12 @@ function updUnit0(u,dt){
         if(u.owner===0){G.fx.push({x:u.x,y:u.y,z:34,vz:18,txt:'+'+g,c:RCOL.gold,t:1.3});play('coin',u.x,u.y)}
         u.ta=B;u.tb=A;u.path=[];u.stuck=0;u.work=false}
       break;}
+    case 'board':{ // walk to the shore beside a transport and climb in
+      const b=u.tgt;
+      if(!b||b.dead||b.garrison.length>=UD[b.type].hold){resetU(u);u.state='idle';break}
+      const bd0=Math.hypot(u.x-b.x,u.y-b.y);if(bd0<2.6*T||(!u.path.length&&u.stuck>0&&bd0<3.4*T)){u.gar=b;b.garrison.push(u);u.state='garrison';u.path=[];u.work=false;if(sel.includes(u))sel=sel.filter(x=>x!==u);if(u.owner===0)play('cmd',u.x,u.y);break}
+      u.repath-=dt;if(!u.path.length||u.repath<=0){u.repath=1.5;const ok=pathTo(u,b);if(!ok){u.stuck++;if(u.stuck>3){resetU(u);u.state='idle';if(u.owner===0)toast('수송선이 물가에 닿아 있어야 탈 수 있습니다',true);break}}}
+      follow(u,dt);break;}
     case 'enter':{
       const b=u.tgt;
       if(!b||b.dead||b.built<1||b.garrison.length>=BD[b.type].gar){resetU(u);u.state='idle';break}
@@ -344,6 +351,28 @@ function ungarrison(b){
       if(bl.state==='gather'&&t&&!t.dead)cmdGather(u,t);
       else if(bl.state==='build'&&t&&!t.dead&&t.built<1)cmdBuild(u,t);
       else if(u.carry.n>0){u.state='return';u.dropT=null}}});
+}
+// ---------- transports ----------
+function cmdBoard(u,t){if(!canBoard(u,t))return false;resetU(u);u.state='board';u.tgt=t;return true}
+const canBoard=(u,t)=>!!t&&!!UD[t.type].hold&&t.owner===u.owner&&!UD[u.type].ship&&!u.gar&&u.kind==='unit'&&t.garrison.length<UD[t.type].hold;
+// a water tile next to land near (x,y), reachable for this ship: where it should anchor to land troops
+function landingFor(ship,x,y){
+  const tx=Math.floor(x/T),ty=Math.floor(y/T);let best=null,bd=1e9;
+  for(let r=0;r<10;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const X=tx+dx,Y=ty+dy;
+    if(!inb(X,Y)||G.block[idx(X,Y)]!==WATER)continue;let land=false;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])if(inb(X+a,Y+b)&&!G.water[idx(X+a,Y+b)]&&!G.block[idx(X+a,Y+b)]){land=true;break}
+    if(!land)continue;const d=Math.hypot(X-tx,Y-ty);if(d<bd){bd=d;best={x:X*T+T/2,y:Y*T+T/2}}}
+  return best;
+}
+function cmdLand(ship,x,y){const p=landingFor(ship,x,y);if(!p){if(ship.owner===0)toast('그 근처에 배를 댈 물가가 없습니다',true);return false}cmdMove(ship,p.x,p.y);ship.landAt={x,y};return true}
+function unload(ship){
+  const to=ship.landAt;ship.landAt=null;if(!ship.garrison||!ship.garrison.length)return 0;
+  const tx=Math.floor(ship.x/T),ty=Math.floor(ship.y/T),spots=[];
+  for(let r=1;r<4&&spots.length<12;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const X=tx+dx,Y=ty+dy;if(inb(X,Y)&&!G.water[idx(X,Y)]&&!G.block[idx(X,Y)])spots.push({x:X*T+T/2,y:Y*T+T/2})}
+  if(!spots.length){if(ship.owner===0)toast('내릴 땅이 없습니다. 물가에 더 붙여 주세요',true);return 0}
+  const us=ship.garrison.splice(0);
+  us.forEach((u,i)=>{const p=spots[i%spots.length];u.gar=null;u.x=p.x+(Math.random()-.5)*8;u.y=p.y+(Math.random()-.5)*8;resetU(u);u.state='idle';if(to&&!(to.x===ship.x&&to.y===ship.y))cmdMove(u,to.x+(Math.random()-.5)*40,to.y+(Math.random()-.5)*40)});
+  if(ship.owner===0){toast(`병사 ${us.length}명이 내렸습니다`);play('cmd',ship.x,ship.y)}
+  return us.length;
 }
 function ringBell(o){
   const sh=G.blds.filter(b=>b.owner===o&&!b.dead&&b.built>=1&&BD[b.type].gar);let n=0;

@@ -131,3 +131,36 @@ test('game speed: half, normal and double speed advance the clock accordingly an
     assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });
+
+test('transport: soldiers board at the shore, cross the lake, land on the far side; a sunk transport takes them down', { timeout: 120_000 }, async () => {
+  const g = await openGame();
+  try {
+    const r = await g.ev(() => {
+      const R = __rts; R.newGame({ np: 2, size: 64, mtype: 'lake', night: false }); const G = R.G, out = {};
+      G.ais[1].noWave = true; G.exp.fill(1);
+      const s = G.starts[0]; let spot = null;
+      for (let rr = 0; rr < 40 && !spot; rr++) for (let dy = -rr; dy <= rr && !spot; dy++) for (let dx = -rr; dx <= rr; dx++) { const x = Math.round(s.x) + dx, y = Math.round(s.y) + dy; if (R.dbg.canPlace('dock', x, y, 0, false)) { spot = [x, y]; break; } }
+      const d = R.place('dock', 0, spot[0], spot[1]); G.players[0].age = 1; G.players[0].wood = 1000;
+      R.place('house', 0, Math.round(s.x) - 5, Math.round(s.y) + 3);
+      R.queue(d, 'transport'); R.step(33);
+      const tr = G.units.find((u) => u.type === 'transport'); out.tr = !!tr;
+      const men = []; for (let i = 0; i < 5; i++) men.push(R.spawn('militia', 0, spot[0] - 1 + (i % 2), spot[1] - 1));
+      men.forEach((m) => R.cmdBoard(m, tr)); R.step(25);
+      out.aboard = tr.garrison.length;
+      // the far shore: land on the other side of the lake from the dock
+      const cx = 32, cy = 32, fx = Math.round(cx + (cx - spot[0]) * 1.1), fy = Math.round(cy + (cy - spot[1]) * 1.1);
+      out.sent = R.cmdLand(tr, Math.max(2, Math.min(61, fx)), Math.max(2, Math.min(61, fy)));
+      R.step(60);
+      const dry = (u) => !G.water[Math.floor(u.y / 32) * 64 + Math.floor(u.x / 32)];
+      out.landed = men.filter((m) => !m.gar && dry(m)).length;
+      out.far = Math.round(Math.hypot(men[0].x / 32 - spot[0], men[0].y / 32 - spot[1]));
+      men.forEach((m) => R.cmdBoard(m, tr)); R.step(20); out.again = tr.garrison.length;
+      const ab = tr.garrison.slice(); R.damage(tr, 9999, null); R.step(1); out.lost = ab.every((m) => m.dead) && tr.garrison.length === 0;
+      return out;
+    });
+    assert.ok(r.tr); assert.equal(r.aboard, 5); assert.ok(r.sent);
+    assert.equal(r.landed, 5); assert.ok(r.far > 10, `far ${r.far}`);
+    assert.ok(r.again >= 1); assert.ok(r.lost);
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});

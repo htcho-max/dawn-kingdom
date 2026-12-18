@@ -157,7 +157,7 @@ const SKIN='#e0b48c';
 function limb(x1,y1,x2,y2,c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
 // ships: a hull on the water, a sail in the tribe's colour; the galley has oars and archers
 function drawShip(u){
-  const p=isoW(u.x,u.y),x=p.x,y=p.y,O=OWN[u.owner],f=(Math.cos(u.face)-Math.sin(u.face))>=0?1:-1,war=u.type==='galley',L=war?20:14,tm=performance.now()/1000,bob=Math.sin(tm*2+u.id)*1.2;
+  const p=isoW(u.x,u.y),x=p.x,y=p.y,O=OWN[u.owner],f=(Math.cos(u.face)-Math.sin(u.face))>=0?1:-1,war=u.type==='galley',tr=u.type==='transport',L=war?20:tr?22:14,tm=performance.now()/1000,bob=Math.sin(tm*2+u.id)*1.2;
   ctx.strokeStyle='rgba(235,250,255,.45)';ctx.lineWidth=1.2;ell(x,y+1,L+4,5);ctx.stroke();
   if(u.moving){ctx.strokeStyle='rgba(235,250,255,.5)';ctx.beginPath();ctx.moveTo(x-f*L,y+2);ctx.lineTo(x-f*(L+12),y+5);ctx.moveTo(x-f*L,y-1);ctx.lineTo(x-f*(L+12),y-4);ctx.stroke()}
   ctx.save();ctx.translate(x,y+bob);ctx.scale(f,1);
@@ -165,10 +165,12 @@ function drawShip(u){
   ctx.fillStyle='#7a5432';ctx.fillRect(-L+2,-7.5,L*2-4,2);
   if(war){ctx.strokeStyle='#3a2614';ctx.lineWidth=1;for(let i=0;i<5;i++){const ox=-L+6+i*7,s=Math.sin(tm*5+i)*2;ctx.beginPath();ctx.moveTo(ox,-2);ctx.lineTo(ox-3+s,7);ctx.stroke()}
     ctx.fillStyle=O.c;ctx.fillRect(-L+3,-6,L*2-8,1.6)}
-  const mh=war?34:24;ctx.strokeStyle='#3a2614';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(0,-7-mh);ctx.stroke();
+  const mh=war?34:tr?30:24;ctx.strokeStyle='#3a2614';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(0,-7-mh);ctx.stroke();
   ctx.fillStyle=O.c;ctx.strokeStyle=shade(O.c,-0.4);ctx.beginPath();ctx.moveTo(0,-9-mh);ctx.quadraticCurveTo(war?13:9,-7-mh*0.55,0,-11);ctx.lineTo(-1,-11);ctx.lineTo(-1,-9-mh);ctx.fill();ctx.stroke();
+  if(tr){ctx.fillStyle='#6b4a2e';ctx.fillRect(-L+6,-12,L*2-14,5);const n=u.garrison?u.garrison.length:0;
+    for(let i=0;i<Math.min(8,n);i++){ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(-L+9+i*4.6,-13.5,1.8,0,7);ctx.fill()}}
   if(u.type==='fishboat'){ctx.strokeStyle='rgba(230,220,190,.7)';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(L-4,-7);ctx.lineTo(L+8,4);ctx.stroke();if(u.carry&&u.carry.n>0){ctx.fillStyle='#c8d8e0';ctx.fillRect(-6,-10,6,3)}}
-  else{ctx.fillStyle=SKIN;for(const ox of [-8,6]){ctx.beginPath();ctx.arc(ox,-11,2,0,7);ctx.fill()}}
+  else if(!tr){ctx.fillStyle=SKIN;for(const ox of [-8,6]){ctx.beginPath();ctx.arc(ox,-11,2,0,7);ctx.fill()}}
   ctx.restore();
 }
 // one painted picture for a unit (문명의 시대): flipped to face its way, a little bob while walking, a lunge when it strikes
@@ -449,7 +451,7 @@ function drawHwacha(u){
   ctx.fillStyle=O.c;ctx.fillRect(-10,4,20,1.8);ctx.restore();
   for(const wx of [-7,7]){ctx.fillStyle='#3a2614';ctx.beginPath();ctx.arc(x+wx,y-4,3.8,0,7);ctx.fill()}
 }
-const UTOP={fishboat:34,galley:46,chariot:34,gercart:34,dragoon:38,mameluke:40,cataphract:40,hero_ramesses:36,hero_alex:42,scout:38,knight:40,horsearcher:38,camel:42,cuirassier:40,gaema:40,keshik:40,mangudai:38,hero_genghis:40,hero_subutai:42,cannon:30,hwacha:32,ram:30,trebuchet:46,cart:28,...Object.fromEntries(Object.entries(RULESETS.civ.UD).filter(([k,d])=>d.hero).map(([k,d])=>[k,d.cls==='cav'?70:58]))};
+const UTOP={fishboat:34,galley:46,transport:44,chariot:34,gercart:34,dragoon:38,mameluke:40,cataphract:40,hero_ramesses:36,hero_alex:42,scout:38,knight:40,horsearcher:38,camel:42,cuirassier:40,gaema:40,keshik:40,mangudai:38,hero_genghis:40,hero_subutai:42,cannon:30,hwacha:32,ram:30,trebuchet:46,cart:28,...Object.fromEntries(Object.entries(RULESETS.civ.UD).filter(([k,d])=>d.hero).map(([k,d])=>[k,d.cls==='cav'?70:58]))};
 function hpBar(x,y,w,f,own){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x-w/2-1,y-1,w+2,5);ctx.fillStyle=own?(f>0.5?'#6fc26b':f>0.25?'#e2a23b':'#e45b4f'):'#e45b4f';ctx.fillRect(x-w/2,y,w*f,3)}
 const LIGHT={dock:50,tc:110,castle:130,tower:60,house:50,barracks:70,market:70,temple:80,wonder:140,mill:40,blacksmith:55,gate:40};
 const DAY_LEN=600;

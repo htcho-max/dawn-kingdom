@@ -118,6 +118,11 @@ function command(p,target){
   if(t&&t.kind==='bld'&&t.owner===0&&t.type==='temple'&&t.built>=1){const cs=units.filter(u=>u.relic);for(const u of cs)relicHome(u);units=units.filter(u=>!u.relic);if(cs.length){const c=center(t);G.mark={x:c.x,y:c.y,t:0.5,c:'#ffd65a'}}if(!units.length)return}
   if(t&&t.kind!=='res'&&G.dip&&t.owner!==0&&!foe(0,t.owner)&&units.some(u=>u.type!=='villager'))toast(`${jo(dipName(t.owner),'과','와')}는 ${ally(0,t.owner)?'동맹':'평화'} 중입니다. 공격하려면 외교 창(D)에서 전쟁을 선포하세요`);
   if(t&&t.kind!=='res'&&foe(0,t.owner)){units.forEach(u=>cmdAttack(u,t));G.mark={x:w.x,y:w.y,t:0.5,c:'#ff6b5c'};return}
+  // transports: land troops climb aboard; a transport sent onto land anchors at the nearest shore and lets them off
+  if(t&&t.kind==='unit'&&t.owner===0&&UD[t.type].hold){const b=units.filter(u=>canBoard(u,t));let n=0;for(const u of b){if(t.garrison.length+n>=UD[t.type].hold)break;if(cmdBoard(u,t))n++}
+    if(n){G.mark={x:t.x,y:t.y,t:0.5,c:'#9fe39a'};if(t.garrison.length+n>=UD[t.type].hold&&b.length>n)toast('수송선에는 8명까지 탈 수 있습니다');units=units.filter(u=>u.state!=='board');if(!units.length)return}}
+  {const tr=units.filter(u=>UD[u.type].hold),tx=Math.floor(w.x/T),ty=Math.floor(w.y/T);
+    if(tr.length&&inb(tx,ty)&&!G.water[idx(tx,ty)]){let ok=0;for(const s of tr)if(cmdLand(s,w.x,w.y))ok++;if(ok)G.mark={x:w.x,y:w.y,t:0.5,c:'#9fe39a'};units=units.filter(u=>!UD[u.type].hold);if(!units.length)return}}
   {const fb=units.filter(u=>u.type==='fishboat');
     if(fb.length&&t&&t.kind==='res'&&t.sub==='fish'){fb.forEach(u=>cmdGather(u,t));G.mark={x:w.x,y:w.y,t:0.5,c:'#9fe39a'};units=units.filter(u=>u.type!=='fishboat');if(!units.length)return}
     else if(fb.length&&t&&t.kind==='bld'&&t.owner===0&&t.type==='dock'&&t.built>=1){fb.forEach(u=>{if(u.carry.n>0)cmdReturn(u,t);else cmdMove(u,w.x,w.y)});units=units.filter(u=>u.type!=='fishboat');if(!units.length)return}}
