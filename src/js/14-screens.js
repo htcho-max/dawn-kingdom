@@ -106,11 +106,12 @@ function showStart(tab){
   <p class="note" id="civ-desc"></p>
   <details class="xd"><summary>문명 소개</summary><dl class="help civs">${CIV_KEYS.map(k=>`<dt>${CIV[k].name}</dt><dd>${civDesc(k)}</dd>`).join('')}</dl></details>
   <p class="note" id="team-warn" hidden></p>
-  <div class="row"><button class="go" id="go">전투 시작</button></div></section>
+  <div class="row"><button class="go" id="go">전투 시작</button><button class="ghost" id="st-editor">지도 만들기</button></div></section>
   <h2>조작</h2>${HELP}
   ${SLOTS.some(k=>slotMeta(k))?`<h2>이어하기</h2><div class="slots">${slotRows(false)}</div>`:''}
   <details class="xd"><summary>저장 코드로 불러오기</summary>${XFER_HTML}</details></div>`;
   wireSlots(overlay);wireXfer(overlay,false);wireCampaign(overlay);refreshInstall();
+  {const e=$('#st-editor');if(e)e.onclick=()=>{audioInit();editorOpen()}}
   {const a=$('#st-ach');if(a)a.onclick=()=>achOpen((()=>{try{return localStorage.getItem('dawn.tab')}catch(e){return null}})()||undefined)}
   overlay.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;try{localStorage.setItem('dawn.tab',t)}catch(e){}
     overlay.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));for(const k of ['free','camp','civ']){const el=document.getElementById('tab-'+k);if(el)el.hidden=t!==k}});

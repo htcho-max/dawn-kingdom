@@ -155,7 +155,7 @@ function newGame(opt){
     ais:Array.from({length:np},(_,i)=>i?{waveAt:DIFF[aiDiff[i]].firstAt+(i-1)*25+Math.random()*40,wave:DIFF[aiDiff[i]].wave,flip:false,waves:0}:null)};
   G.players.forEach((P,i)=>{const c=opt.civs&&opt.civs[i];P.civ=CIV[c]?c:c===null?null:CIV_KEYS[Math.floor(Math.random()*CIV_KEYS.length)];applyCivStart(i)});
   G.dip=dipInit(opt,np);dipToggle(false);
-  genMap(seed,np,opt.layout,opt.mtype);
+  if(opt.custom)genCustom(opt.custom);else genMap(seed,np,opt.layout,opt.mtype);
   bakeTerrain(seed);
   let tc0=null;
   G.starts.forEach((s,i)=>{const tc=placeBld('tc',i,Math.round(s.x-1.5),Math.round(s.y-1.5),true);if(i===0)tc0=tc;for(let k=0;k<3;k++){const q=freeAround(tc,k*3);spawnUnit('villager',i,q.x,q.y)}const q=freeAround(tc,10);spawnUnit('scout',i,q.x,q.y)});

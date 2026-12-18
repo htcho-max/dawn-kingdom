@@ -189,3 +189,25 @@ test('awards: a win unlocks achievements, a mission clear stores stars, heroes s
     assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });
+
+test('map editor: paint a map, save it, play on it with every start and the usual resources', { timeout: 120_000 }, async () => {
+  const g = await openGame();
+  try {
+    await g.ev(() => localStorage.removeItem('dawn.maps'));
+    await g.page.click('#st-editor');
+    const cv = await g.page.$('#ed-cv'); let bb; const fit = async () => { await cv.scrollIntoViewIfNeeded(); bb = await cv.boundingBox(); }; await fit();
+    const P = (x, y) => [bb.x + (x + 0.5) / 64 * bb.width, bb.y + (y + 0.5) / 64 * bb.height];
+    await g.page.click('[data-tool=water]'); await g.page.click('[data-brush="5"]'); await fit();
+    await g.page.mouse.move(...P(0, 32)); await g.page.mouse.down(); for (let x = 0; x < 40; x += 2) await g.page.mouse.move(...P(x, 32)); await g.page.mouse.up();
+    await g.page.click('[data-tool=start]'); await fit(); await g.page.mouse.click(...P(55, 8));
+    await g.page.fill('#ed-name', '시험 지도'); await g.page.click('#ed-save');
+    await g.page.click('#ed-play'); await g.page.waitForTimeout(300);
+    const r = await g.ev(() => { const G = __rts.G; return { np: G.np, water: G.water.reduce((a, b) => a + b, 0), tcs: G.blds.filter((b) => b.type === 'tc').length, mines: G.res.filter((q) => q.sub === 'mine').length, berries: G.res.filter((q) => q.sub === 'berry').length, maps: JSON.parse(localStorage.getItem('dawn.maps')).map((m) => [m.name, m.s.length]) }; });
+    assert.equal(r.np, 3); assert.equal(r.tcs, 3); assert.ok(r.water > 60, `water ${r.water}`);
+    assert.ok(r.mines >= 6 && r.berries >= 18, `mines ${r.mines} berries ${r.berries}`);
+    assert.deepEqual(r.maps, [['시험 지도', 3]]);
+    const code = await g.ev(() => __rts.ser()); await g.ev((c) => { __rts.newGame({ size: 64, np: 2 }); __rts.loadCode(c); }, code);
+    assert.equal(await g.ev(() => __rts.G.blds.filter((b) => b.type === 'tc').length), 3);
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
