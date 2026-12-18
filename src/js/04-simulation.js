@@ -6,7 +6,7 @@ function spawnUnit(type,owner,x,y){
   if(D.cls==='cav'&&civIs(owner,'horse'))hp0=Math.round(hp0*1.2);
   if(D.hero&&owner===0&&G.t>1)setTimeout(()=>toast(jo(D.name,'이','가')+' 도착했습니다'),50);
   const u={kind:'unit',id:G.nid++,type,owner,x,y,...(D.hold?{garrison:[]}:{}),hp:hp0,maxHp:hp0,gspd:0,state:'idle',path:[],tgt:null,carry:{t:null,n:0},cd:0,repath:0,stuck:0,acq:Math.random()*0.4,face:Math.PI/2,anim:Math.random()*10,gtype:null,moving:false};
-  G.units.push(u);return u;
+  G.units.push(u);if(D.hero&&G.t>1)heroSay(u,0);return u;
 }
 function launchSpot(b){const wb=waterBody(),body=dockBody(b.tx,b.ty);
   for(let r=1;r<6;r++)for(let y=b.ty-r;y<b.ty+b.h+r;y++)for(let x=b.tx-r;x<b.tx+b.w+r;x++){if(!inb(x,y))continue;const i=idx(x,y);if(G.block[i]===WATER&&wb[i]===body)return{x:x*T+T/2,y:y*T+T/2}}
@@ -104,6 +104,8 @@ function kill(o,src){
   if(G.scn)scnKill(o,src);
   if(o.owner!==undefined)G.stats[o.owner].lost++;
   const c=center(o);
+  if(o.kind==='bld'&&o.owner===0&&!['farm','wall','gate'].includes(o.type))G.bldLost0=true;
+  if(o.kind==='unit'&&UD[o.type].ship&&src&&src.owner===0&&o.owner!==0){G.sunk0=(G.sunk0||0)+1;if(G.sunk0>=5)achGet('sea')}
   if(o.kind==='bld'&&o.garrison&&o.garrison.length)ungarrison(o);
   if(o.kind==='unit'&&o.garrison&&o.garrison.length){for(const p of o.garrison.splice(0)){p.gar=null;p.x=o.x;p.y=o.y;kill(p,src)}}
   if(o.kind==='bld'&&o.type!=='farm'&&knownTo0(o))play('collapse',c.x,c.y);else if(o.kind==='unit'&&(o.owner===0||visibleTo0(o)))play('death',c.x,c.y);
@@ -376,7 +378,7 @@ function unload(ship){
   if(!spots.length){if(ship.owner===0)toast('내릴 땅이 없습니다. 물가에 더 붙여 주세요',true);return 0}
   const us=ship.garrison.splice(0);
   us.forEach((u,i)=>{const p=spots[i%spots.length];u.gar=null;u.x=p.x+(Math.random()-.5)*8;u.y=p.y+(Math.random()-.5)*8;resetU(u);u.state='idle';if(to&&!(to.x===ship.x&&to.y===ship.y))cmdMove(u,to.x+(Math.random()-.5)*40,to.y+(Math.random()-.5)*40)});
-  if(ship.owner===0){toast(`병사 ${us.length}명이 내렸습니다`);play('cmd',ship.x,ship.y)}
+  if(ship.owner===0){toast(`병사 ${us.length}명이 내렸습니다`);play('cmd',ship.x,ship.y);achGet('landing')}
   return us.length;
 }
 function ringBell(o){

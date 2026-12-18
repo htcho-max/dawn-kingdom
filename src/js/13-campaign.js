@@ -150,8 +150,9 @@ function renderScnGuide(el){
 function campaignHTML(){
   const cl=campCleared();
   return`${campDiffHTML()}<div class="camp">${SCN.map((m,i)=>{const open=campOpen(i),done=cl.includes(m.id);
-    return`<div class="mis${done?' done':''}${open?'':' locked'}"><div class="mis-t"><b>${i+1}. ${m.name}</b>${done?'<span class="tag">완료</span>':''}${m.civ?`<span class="tag ghost">${CIV[m.civ].name}</span>`:''}</div>
+    return`<div class="mis${done?' done':''}${open?'':' locked'}"><div class="mis-t"><b>${i+1}. ${m.name}</b>${done?`<span class="tag">완료</span><span class="mstars" title="별 ${starsOf(m.id)}/3">${starTxt(starsOf(m.id))}</span>`:''}${m.civ?`<span class="tag ghost">${CIV[m.civ].name}</span>`:''}</div>
       <p>${open?m.brief:'앞 임무를 마치면 열립니다.'}</p>${open?`<button class="go sm" data-mis="${i}">${done?'다시 하기':'시작'}</button>`:''}</div>`}).join('')}</div>`;
 }
 function wireCampaign(root){wireCampDiff(root);root.querySelectorAll('[data-mis]').forEach(b=>b.onclick=()=>{audioInit();startMission(+b.dataset.mis)})}
-function campWin(){const m=scnDef();if(!m)return;const c=campLoad();c.cleared=[...new Set([...(c.cleared||[]),m.id])];c.best=c.best||{};c.best[m.id]=Math.min(c.best[m.id]||1e9,Math.round(G.t));campSave(c)}
+function campWin(){const m=scnDef();if(!m)return;const c=campLoad();c.cleared=[...new Set([...(c.cleared||[]),m.id])];c.best=c.best||{};c.best[m.id]=Math.min(c.best[m.id]||1e9,Math.round(G.t));
+  const st=missionStars(m);G.stars=st;c.stars=c.stars||{};c.stars[m.id]=Math.max(c.stars[m.id]||0,st.n);campSave(c)}

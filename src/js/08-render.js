@@ -536,6 +536,7 @@ function render(){
     ctx.restore()}}
   // health bars over fog
   for(const o of list){
+    if(o.kind==='unit'&&o.say)drawSpeech(o);
     if(o.kind==='unit'&&(selSet.has(o)||o.hp<o.maxHp)){const p=isoW(o.x,o.y);hpBar(p.x,p.y-(UTOP[o.type]||29),UTOP[o.type]?22:16,o.hp/o.maxHp,o.owner===0)}
     else if(o.kind==='bld'&&(selSet.has(o)||o.hp<o.maxHp)){const p=isoT(o.tx+o.w/2,o.ty+o.h/2);hpBar(p.x,p.y-(BH[o.type]||10)-16,o.w*22,o.hp/o.maxHp,o.owner===0)}
     if(o.kind==='bld'&&o.garrison&&o.garrison.length&&knownTo0(o)){const p=isoT(o.tx+o.w/2,o.ty+o.h/2),y=p.y-(BH[o.type]||10)-28;ctx.fillStyle='rgba(20,24,34,.85)';ctx.beginPath();ctx.roundRect(p.x-13,y-8,26,15,7);ctx.fill();ctx.strokeStyle=OWN[o.owner].c;ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle='#f4ecd4';ctx.font='700 10px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.fillText(o.garrison.length,p.x,y+3.5)}

@@ -78,7 +78,7 @@ function showStart(tab){
   overlay.innerHTML=`<div class="card">
   <h1>새벽의 왕국</h1>
   <div id="install-slot"></div>
-  <div class="tabs modes" role="tablist" aria-label="게임 방식"><button role="tab" data-tab="free" aria-selected="${tab==='free'}">자유 대전</button><button role="tab" data-tab="camp" aria-selected="${tab==='camp'}">캠페인</button>${BETA?`<button role="tab" data-tab="civ" aria-selected="${tab==='civ'}">문명의 시대 <small>베타</small></button>`:''}</div>
+  <div class="tabs modes" role="tablist" aria-label="게임 방식"><button role="tab" data-tab="free" aria-selected="${tab==='free'}">자유 대전</button><button role="tab" data-tab="camp" aria-selected="${tab==='camp'}">캠페인</button>${BETA?`<button role="tab" data-tab="civ" aria-selected="${tab==='civ'}">문명의 시대 <small>베타</small></button>`:''}</div><div class="row achrow"><button class="ghost sm" id="st-ach">🏅 업적 ${ACH.filter(x=>achLoad()[x[0]]).length}/${ACH.length}</button></div>
   ${BETA?`<section id="tab-civ" ${tab==='civ'?'':'hidden'}>${civTabHTML()}</section>`:''}
   <section id="tab-camp" ${tab==='camp'?'':'hidden'}><p class="lede">짧은 임무 여섯 개로 이루어진 이야기입니다. 임무마다 목표와 조건이 다르고, 마치면 다음 임무가 열립니다.</p>${campaignHTML()}</section>
   <section id="tab-free" ${tab==='free'?'':'hidden'}>
@@ -111,6 +111,7 @@ function showStart(tab){
   ${SLOTS.some(k=>slotMeta(k))?`<h2>이어하기</h2><div class="slots">${slotRows(false)}</div>`:''}
   <details class="xd"><summary>저장 코드로 불러오기</summary>${XFER_HTML}</details></div>`;
   wireSlots(overlay);wireXfer(overlay,false);wireCampaign(overlay);refreshInstall();
+  {const a=$('#st-ach');if(a)a.onclick=()=>achOpen((()=>{try{return localStorage.getItem('dawn.tab')}catch(e){return null}})()||undefined)}
   overlay.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;try{localStorage.setItem('dawn.tab',t)}catch(e){}
     overlay.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));for(const k of ['free','camp','civ']){const el=document.getElementById('tab-'+k);if(el)el.hidden=t!==k}});
   wireCivTab(overlay);
@@ -158,7 +159,7 @@ function togglePause(refresh){
     <h2>소리</h2><div class="sound"><label><input type="checkbox" id="snd-on" ${SFX.on?'checked':''}> 효과음</label><input type="range" id="snd-vol" min="0" max="1" step="0.05" value="${SFX.vol}" aria-label="음량"></div>
     <div class="sound"><label><input type="checkbox" id="mus-on" ${MUS.on?'checked':''}> 배경음악${MUSIC_FILES.length?'':' (곧 추가)'}</label><input type="range" id="mus-vol" min="0" max="1" step="0.05" value="${MUS.vol}" aria-label="음악 음량"></div>
     <div class="sound"><span>게임 속도</span>${SPEEDS.map(v=>`<button class="ghost sm spd${v===SPEED?' on':''}" data-spd="${v}">${v}×</button>`).join('')}</div>
-    <h2>조작</h2>${HELP}<div class="row"><button class="go" id="resume">계속하기</button><button class="ghost" id="quit">처음 화면으로</button>${RULES==='civ'?'<button class="ghost" id="p-codex">역사 도감</button>':''}</div></div>`;
+    <h2>조작</h2>${HELP}<div class="row"><button class="go" id="resume">계속하기</button><button class="ghost" id="quit">처음 화면으로</button>${RULES==='civ'?'<button class="ghost" id="p-codex">역사 도감</button>':''}<button class="ghost" id="p-ach">업적</button></div></div>`;
     wireSlots(overlay);wireXfer(overlay,true);
     $('#edge-pref').value=edgeScroll?'1':'0';$('#edge-pref').onchange=e=>{edgeScroll=e.target.value==='1';try{localStorage.setItem('dawn.edge',edgeScroll?'1':'0')}catch(_){}};
     $('#touch-pref').value=touchPref;$('#touch-pref').onchange=e=>{touchPref=e.target.value;try{localStorage.setItem('dawn.touch',touchPref)}catch(_){}applyTouch()};
@@ -166,19 +167,19 @@ function togglePause(refresh){
     $('#snd-vol').oninput=e=>{SFX.vol=+e.target.value;sfxApply();sfxSave()};
     $('#mus-on').onchange=e=>{MUS.on=e.target.checked;audioInit();musicSave()};$('#mus-vol').oninput=e=>{MUS.vol=+e.target.value;musicSave()};
     overlay.querySelectorAll('[data-spd]').forEach(b=>b.onclick=()=>{setSpeed(+b.dataset.spd);overlay.querySelectorAll('[data-spd]').forEach(x=>x.classList.toggle('on',x===b))});
-    $('#resume').onclick=()=>togglePause();{const c=$('#p-codex');if(c)c.onclick=()=>codexOpen()}$('#quit').onclick=()=>{saveTo('auto');paused=false;$('#b-pause').textContent='일시정지';G=null;showStart()}}
+    $('#resume').onclick=()=>togglePause();{const c=$('#p-codex');if(c)c.onclick=()=>codexOpen()}$('#p-ach').onclick=()=>achOpen();$('#quit').onclick=()=>{saveTo('auto');paused=false;$('#b-pause').textContent='일시정지';G=null;showStart()}}
   else overlay.hidden=true;
 }
 function endGame(win,reason){
   if(G.over)return;G.over=true;G.won=!!win;placing=null;play(win?'win':'lose');recordHist();
-  const mis=scnDef(),MF=mis?scnFind(mis.id):null,ML=MF?MF.list:SCN,civc=ML===CSCN,mi=MF?MF.i:-1;if(mis&&win)campWin();
+  const mis=scnDef(),MF=mis?scnFind(mis.id):null,ML=MF?MF.list:SCN,civc=ML===CSCN,mi=MF?MF.i:-1;if(mis&&win)campWin();if(win)achAfterWin();
   const s0=G.stats[0];$('#hint').hidden=true;$('#guide').hidden=true;
   const g0=G;setTimeout(()=>{if(G!==g0)return;overlay.hidden=false;toastsEl.innerHTML='';
     const rows=G.players.map((P,o)=>{const st=G.stats[o],at=P.ageT||[];
       const res=P.out?`멸망 ${fmtT(P.outT||G.t)}`:(ally(0,o)?(win?'승리':'패배'):(win?'—':'승리'));
       return`<tr${o===0?' class="me"':''}><th scope="row"><i class="dot" style="background:${OWN[o].c}"></i>${nameOf(o)}${civOf(o)?` <small>${civOf(o).short}</small>`:''}${teamTag(o)?` <small>${teamTag(o)}</small>`:''}</th><td>${res}</td><td>${at[1]!==undefined?fmtT(at[1]):'—'}</td><td>${at[2]!==undefined?fmtT(at[2]):'—'}</td><td>${st.kills}</td><td>${st.lost}</td><td>${st.gathered.toLocaleString('ko-KR')}</td><td>${st.trained}</td></tr>`}).join('');
     const lede=mis?(win?`임무 「${mis.name}」을 마쳤습니다.${mi+1<ML.length?' 다음 임무가 열렸습니다.':civc?' 역사 캠페인을 모두 마쳤습니다. 이제 어떤 문명이든 이끌 수 있습니다!':' 캠페인을 모두 마쳤습니다. 이 땅의 새벽은 당신의 것입니다.'}`:`임무 「${mis.name}」에 실패했습니다. ${reason||'마을회관을 잃었습니다.'}`):null;
-    overlay.innerHTML=`<div class="card wide">${RULES==='civ'?`<img class="endscene" src="art/scenes/${win?'victory':'defeat'}.webp" alt="">`:''}<h1>${mis?(win?'임무 완료':'임무 실패'):win?'승리':'패배'}</h1><p class="lede">${lede?lede:win?(G.np>2?'마지막 경쟁 부족까지 무너졌습니다. ':'적 마을회관이 무너졌습니다. ')+'이 땅은 이제 당신의 왕국입니다.':'마을회관을 잃었습니다. 아래 기록에서 군대와 경제가 어디서 벌어졌는지 확인해 보세요.'}</p>
+    overlay.innerHTML=`<div class="card wide">${RULES==='civ'?`<img class="endscene" src="art/scenes/${win?'victory':'defeat'}.webp" alt="">`:''}<h1>${mis?(win?'임무 완료':'임무 실패'):win?'승리':'패배'}</h1><p class="lede">${lede?lede:win?(G.np>2?'마지막 경쟁 부족까지 무너졌습니다. ':'적 마을회관이 무너졌습니다. ')+'이 땅은 이제 당신의 왕국입니다.':'마을회관을 잃었습니다. 아래 기록에서 군대와 경제가 어디서 벌어졌는지 확인해 보세요.'}</p>${mis&&win&&G.stars?`<div class="stars"><b>${starTxt(G.stars.n)}</b><span class="ok">★ 임무 완료</span><span class="${G.stars.s2?'ok':''}">★ ${G.stars.hero?'영웅이 한 번도 쓰러지지 않음':'건물을 하나도 잃지 않음'}</span><span class="${G.stars.s3?'ok':''}">★ ${Math.round(G.stars.par/60)}분 안에 완료</span></div>`:''}
     <div class="endstats"><div>경과 시간<b>${fmtT(G.t)}</b></div><div>모은 자원<b>${s0.gathered.toLocaleString('ko-KR')}</b></div><div>생산한 유닛<b>${s0.trained}</b></div><div>처치<b>${s0.kills}</b></div><div>잃은 유닛·건물<b>${s0.lost}</b></div></div>
     <h2>흐름</h2>
     <div class="tabs" role="tablist" aria-label="그래프 지표"><button role="tab" data-m="army" aria-selected="true">군대 규모</button><button role="tab" data-m="vil" aria-selected="false">일꾼 수</button><button role="tab" data-m="res" aria-selected="false">모은 자원 (누적)</button></div>

@@ -12,7 +12,7 @@ function heroState(o,t){
 }
 const heroWait=(o,t)=>Math.max(0,Math.ceil(((G.players[o].heroT||{})[t]||0)-G.t));
 function heroDown(u){
-  const P=G.players[u.owner];P.heroT=P.heroT||{};P.heroT[u.type]=G.t+HERO_COOL;
+  const P=G.players[u.owner];P.heroT=P.heroT||{};P.heroT[u.type]=G.t+HERO_COOL;if(u.owner===0)G.heroLost0=true;
   const n=UD[u.type].name;
   if(u.owner===0)toast(jo(n,'이','가')+` 물러났습니다. ${HERO_COOL}초 뒤 마을회관에서 다시 부를 수 있습니다`,true);
   else if(visibleTo0(u))toast(nameOf(u.owner)+'의 영웅 '+jo(n,'을','를')+' 물리쳤습니다');
@@ -43,7 +43,7 @@ function skillReady(h){return!!UD[h.type].skill&&(h.skT||0)<=G.t}
 function useSkill(h){
   const D=UD[h.type],S=D.skill;if(!S||h.dead)return false;
   if(!skillReady(h)){if(h.owner===0)toast(`${S.name} 준비 중 (${Math.ceil(h.skT-G.t)}초)`,true);return false}
-  h.skT=G.t+S.cd*(civIs(h.owner,'israel')?0.75:1);
+  h.skT=G.t+S.cd*(civIs(h.owner,'israel')?0.75:1);heroSay(h,1);
   const R=7*T,near=u=>!u.dead&&!u.gar&&Math.hypot(u.x-h.x,u.y-h.y)<=R,eff=u=>u.eff||(u.eff={});
   if(S.id==='salsu'){for(const e of G.units)if(foe(h.owner,e.owner)&&near(e)){const f=eff(e);f.slowT=G.t+10;f.burnT=G.t+6;f.burnSrc=h}}
   else if(S.id==='crane'){for(const u of G.units)if(u.owner===h.owner&&['arch','siege'].includes(UD[u.type].cls)&&near(u))eff(u).rapidT=G.t+10}
@@ -117,7 +117,7 @@ function wonderTick(dt){
       if(c==='japan'){const b=u.buf||(u.buf={});b.arm=Math.max(b.arm||0,2)}else if(u.hp<u.maxHp)u.hp=Math.min(u.maxHp,u.hp+1)}
     if(G.opt.wonderWin!==false&&G.t-w.wT>=WONDER_HOLD&&!G.over){
       const n=WONDER_NAME[(civOf(w.owner)||{}).wonder]||'불가사의';
-      if(w.owner===0||ally(0,w.owner)&&(!G.dip||G.dip.coop))endGame(true);else endGame(false,`${nameOf(w.owner)}이 ${jo(n,'을','를')} ${WONDER_HOLD/60}분 동안 지켜 냈습니다.`);return}
+      if(w.owner===0||ally(0,w.owner)&&(!G.dip||G.dip.coop)){G.winBy='wonder';endGame(true)}else endGame(false,`${nameOf(w.owner)}이 ${jo(n,'을','를')} ${WONDER_HOLD/60}분 동안 지켜 냈습니다.`);return}
   }
   renderWonderBar(ws);
 }

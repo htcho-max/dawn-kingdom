@@ -340,3 +340,12 @@ body.touch .qi{padding:6px 10px;font-size:13px}
 .cxdetail{display:flex;gap:14px;align-items:flex-start;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:8px;margin:6px 0}
 .cxdetail img{width:120px;height:120px;object-fit:contain;flex:none}.cxdetail h3{margin:0 0 6px}.cxdetail h3 small{font-weight:400;color:var(--muted);font-size:12px}.cxdetail p{margin:4px 0;line-height:1.6}
 @media (max-width:520px){.cxdetail{flex-direction:column}.cxdetail img{width:90px;height:90px}}
+
+/* stars and achievements */
+.mstars{color:#f2c94c;letter-spacing:1px;margin-left:6px;font-size:12px}
+.stars{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:4px 0 10px}.stars b{color:#f2c94c;font-size:24px;letter-spacing:2px}.stars span{font-size:13px;color:var(--muted)}.stars span.ok{color:#f2c94c}
+.achrow{margin:6px 0 0}
+.card.ach{max-width:760px}.card.ach h1 small{font-size:16px;color:var(--muted);font-weight:400}
+.achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:10px 0}
+.achc{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);opacity:.6}
+.achc.got{opacity:1;border-color:var(--brass-dim)}.achc .medal{font-size:24px}.achc b{display:block}.achc small{display:block;color:var(--muted);font-size:12px}.achc .when{color:var(--brass)}

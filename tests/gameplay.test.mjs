@@ -164,3 +164,28 @@ test('transport: soldiers board at the shore, cross the lake, land on the far si
     assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });
+
+test('awards: a win unlocks achievements, a mission clear stores stars, heroes speak', { timeout: 120_000 }, async () => {
+  const g = await openGame();
+  try {
+    const r = await g.ev(() => {
+      localStorage.removeItem('dawn.ach'); localStorage.removeItem('dawn.campaign');
+      const R = __rts; R.newGame({ np: 2, size: 64, diff: 'hard' }); const G = R.G;
+      R.damage(G.blds.find((b) => b.owner === 1 && b.type === 'tc'), 1e9, null); R.step(1);
+      const out = { ach: Object.keys(JSON.parse(localStorage.getItem('dawn.ach') || '{}')).sort() };
+      R.civMission(0); const H = R.G; H.t = 300;
+      R.damage(H.units.find((u) => u.type === 'goliath'), 1e9, H.units.find((u) => u.owner === 0)); R.step(2);
+      out.stars = JSON.parse(localStorage.getItem('dawn.campaign')).stars['c-david'];
+      R.newGame({ rules: 'civ', np: 2, size: 64, civs: ['greece', 'japan'], dip: 'off' }); R.G.t = 5;
+      const s = R.G.starts[0], h = R.spawn('hero_leonidas', 0, s.x + 3, s.y + 3); out.say = h.say && h.say.txt;
+      R.useSkill(h); out.say2 = h.say && h.say.txt;
+      return out;
+    });
+    assert.deepEqual(r.ach, ['hard', 'win1']);
+    assert.equal(r.stars, 3);
+    assert.match(r.say || '', /스파르타/); assert.match(r.say2 || '', /방패/);
+    await g.ev(() => __rts.achOpen());
+    assert.equal(await g.page.locator('.achc.got').count(), 2);
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});

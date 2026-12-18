@@ -39,7 +39,7 @@ const CODEX_TXT={
 const CODEX_CAT=[['civ','문명'],['hero','영웅'],['wonder','불가사의'],['relic','유물'],['foe','적장']];
 function codexLoad(){try{return JSON.parse(localStorage.getItem('dawn.codex')||'{}')||{}}catch(e){return{}}}
 function codexSeen(key){const c=codexLoad();if(c[key])return;c[key]=Date.now();try{localStorage.setItem('dawn.codex',JSON.stringify(c))}catch(e){}
-  if(G&&started&&!G.over){const e=codexEntries().find(x=>x.key===key);if(e)toast(`역사 도감에 「${e.name}」이(가) 열렸습니다`)}}
+  if(G&&started&&!G.over){const e=codexEntries().find(x=>x.key===key);if(e)toast(`역사 도감에 「${e.name}」이(가) 열렸습니다`)}achCodex()}
 function codexEntries(){
   const R=RULESETS.civ,out=[];
   for(const [k,c] of Object.entries(R.CIV))out.push({key:'civ:'+k,cat:'civ',name:c.name,img:`art/emblems/${c.emblem}.webp`,sub:c.tag,txt:CODEX_TXT.civ[k],extra:'보너스: '+c.bon.join(' · ')});

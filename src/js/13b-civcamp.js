@@ -207,6 +207,7 @@ const bldAge=t=>{const m=scnDef();return m&&m.bldAge&&m.bldAge[t]!==undefined?m.
 // ---- a picture when my civilization reaches a new age (문명의 시대) ----
 const AGE_SCENE=[null,'age_medieval','age_gunpowder','age_modern'];
 function ageScene(age){
+  if(age>=3)achGet('modern');
   const k=AGE_SCENE[age];if(!k)return;let el=document.getElementById('agescene');
   if(!el){el=document.createElement('div');el.id='agescene';el.setAttribute('role','status');document.body.appendChild(el)}
   el.innerHTML=`<img src="art/scenes/${k}.webp" alt=""><b>${AGE_N[age]}</b><span>${{1:'성벽과 새 무기가 마을을 지킵니다',2:'화약이 전쟁을 바꿉니다',3:'기차와 소총의 시대가 왔습니다'}[age]}</span>`;
@@ -226,7 +227,7 @@ function civCampHTML(){
   const cl=campCleared();
   return`<h2>역사 캠페인</h2>${campDiffHTML()}<div class="ccamp">${CSCN.map((m,i)=>{const open=campOpen(i,CSCN),done=cl.includes(m.id),C=m.civ?RULESETS.civ.CIV[m.civ]:{name:'내 문명'};
     return`<div class="cmis${done?' done':''}${open?'':' locked'}"><img src="art/scenes/${m.scene}.webp" alt=""><div class="cm"><b>${i+1}. ${m.name}</b>
-      <small>${C.name} · ${m.learn}${done?' · 완료':''}</small>${open?`<button class="go sm" data-cmis="${i}">${done?'다시 하기':'이야기 보기'}</button>`:'<small>앞 임무를 마치면 열립니다</small>'}</div></div>`}).join('')}</div>
+      <small>${C.name} · ${m.learn}${done?' · 완료':''}</small>${done?`<small class="mstars">${starTxt(starsOf(m.id))}</small>`:''}${open?`<button class="go sm" data-cmis="${i}">${done?'다시 하기':'이야기 보기'}</button>`:'<small>앞 임무를 마치면 열립니다</small>'}</div></div>`}).join('')}</div>
 `;
 }
 function wireCivCamp(root){wireCampDiff(root);root.querySelectorAll('[data-cmis]').forEach(b=>b.onclick=()=>{audioInit();civMissionStory(+b.dataset.cmis)})}
