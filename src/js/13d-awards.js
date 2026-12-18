@@ -72,7 +72,7 @@ const HERO_LINES={
 };
 function heroSay(u,i){const L=HERO_LINES[u.type];if(!L||!L[i]||(u.owner!==0&&!visibleTo0(u)))return;u.say={t:G.t,txt:L[i]}}
 function drawSpeech(u){
-  if(!u.say||G.t-u.say.t>3.2)return;const p=isoW(u.x,u.y),h=(UTOP[u.type]||29)+18,a=Math.min(1,(3.2-(G.t-u.say.t))*2);
+  if(!u.say||G.t-u.say.t>3.2)return;const p=isoW(u.x,u.y),h=utop(u)+18,a=Math.min(1,(3.2-(G.t-u.say.t))*2);
   ctx.save();ctx.globalAlpha=a;ctx.font='700 12px "Noto Sans KR",sans-serif';const w=ctx.measureText(u.say.txt).width+14,x=p.x-w/2,y=p.y-h-18;
   ctx.fillStyle='rgba(250,246,232,.95)';ctx.strokeStyle='rgba(60,45,25,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x,y,w,20,8);ctx.fill();ctx.stroke();
   ctx.beginPath();ctx.moveTo(p.x-4,y+20);ctx.lineTo(p.x,y+26);ctx.lineTo(p.x+4,y+20);ctx.fill();

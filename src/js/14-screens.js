@@ -158,7 +158,7 @@ function togglePause(refresh){
     <h2>다른 기기로 옮기기</h2>${XFER_HTML}
     <h2>조작</h2><div class="setrow"><label class="field">터치 조작<select id="touch-pref"><option value="auto">자동 (터치 기기에서 켬)</option><option value="on">항상 켜기</option><option value="off">끄기</option></select></label><label class="field">화면 가장자리 스크롤<select id="edge-pref"><option value="0">끄기 (방향키로 이동)</option><option value="1">켜기</option></select></label></div>
     <h2>소리</h2><div class="sound"><label><input type="checkbox" id="snd-on" ${SFX.on?'checked':''}> 효과음</label><input type="range" id="snd-vol" min="0" max="1" step="0.05" value="${SFX.vol}" aria-label="음량"></div>
-    <div class="sound"><label><input type="checkbox" id="mus-on" ${MUS.on?'checked':''}> 배경음악${MUSIC_FILES.length?'':' (곧 추가)'}</label><input type="range" id="mus-vol" min="0" max="1" step="0.05" value="${MUS.vol}" aria-label="음악 음량"></div>
+    <div class="sound"><label><input type="checkbox" id="mus-on" ${MUS.on?'checked':''}> 배경음악</label><input type="range" id="mus-vol" min="0" max="1" step="0.05" value="${MUS.vol}" aria-label="음악 음량"></div>
     <div class="sound"><span>게임 속도</span>${SPEEDS.map(v=>`<button class="ghost sm spd${v===SPEED?' on':''}" data-spd="${v}">${v}×</button>`).join('')}</div>
     <h2>조작</h2>${HELP}<div class="row"><button class="go" id="resume">계속하기</button><button class="ghost" id="quit">처음 화면으로</button>${RULES==='civ'?'<button class="ghost" id="p-codex">역사 도감</button>':''}<button class="ghost" id="p-ach">업적</button></div></div>`;
     wireSlots(overlay);wireXfer(overlay,true);

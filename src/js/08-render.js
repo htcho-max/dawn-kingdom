@@ -174,14 +174,16 @@ function drawShip(u){
   ctx.restore();
 }
 // one painted picture for a unit (문명의 시대): flipped to face its way, a little bob while walking, a lunge when it strikes
-const UNIT_ART=new Set([]); // unit_<type>.png from the 4th art request, filled in as they arrive
-function drawArtUnit(u,im,h){
-  const p0=isoW(u.x,u.y),w=h*im.width/im.height,f=(Math.cos(u.face)-Math.sin(u.face))>=0?1:-1;
+const UNIT_ART=new Set(['militia','manatarms','spearman','pikeman','halberdier','bayonet','archer','crossbow','musketeer','rifleman','scout','knight','cuirassier','dragoon','ram','cannon','fieldgun','gatling','cart','gercart',
+  'gaema','hwacha','mangudai','keshik','chukonu','firelance','samurai','ashigaru','chariot','mameluke','hoplite','cataphract','slinger','gideon']); // 4th art request (unit_<type>.png)
+const UNIT_FLIP=new Set(['gideon','hwacha']); // drawn facing left
+function drawArtUnit(u,im,h,flip){
+  const p0=isoW(u.x,u.y),w=h*im.width/im.height,f=((Math.cos(u.face)-Math.sin(u.face))>=0?1:-1)*(flip?-1:1);
   const bob=u.moving?Math.abs(Math.sin(u.anim*9))*-2:0,atk=u.state==='attack'&&u.work&&u.cd>rateOf(u)-0.25?3:0;
   ctx.save();ctx.translate(p0.x+f*atk,p0.y+2+bob);ctx.scale(f,1);ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
 }
 function drawUnit(u){
-  if(UD[u.type].ship)return drawShip(u);
+  if(UD[u.type]&&UD[u.type].ship)return drawShip(u);
   if(!u.lb&&!u.px){const p0=isoW(u.x,u.y),k=RAD[UD[u.type].cls]/6;ctx.fillStyle=OWN[u.owner].c;ctx.globalAlpha=0.4;ell(p0.x,p0.y+0.5,8.5*k,4.2*k);ctx.fill();ctx.globalAlpha=1}
   if(!u.px){ // 문명의 시대 variants and heroes are drawn on top of an existing figure
     const hid=u.eff&&u.eff.hideT>G.t;if(hid)ctx.globalAlpha=0.45;
@@ -190,7 +192,7 @@ function drawUnit(u){
       const im=tintArt('art/mapheroes/'+D0.img,u.owner);
       if(im){drawArtUnit(u,im,D0.cls==='cav'?66:54);ctx.globalAlpha=1;return}
       drawUnit(Object.assign(Object.create(u),{type:D0.base,rtype:u.type,px:true,hero:true},VARIANT_HERO[u.type]||{}));heroBanner(u);ctx.globalAlpha=1;return}
-    if(RULES==='civ'&&UNIT_ART.has(u.type)){const im=tintArt('art/units/'+u.type,u.owner);if(im){drawArtUnit(u,im,D0.cls==='cav'||D0.cls==='siege'||D0.cls==='trade'?46:40);ctx.globalAlpha=1;return}}
+    if(RULES==='civ'&&UNIT_ART.has(u.type)){const im=tintArt('art/units/'+u.type,u.owner);if(im){drawArtUnit(u,im,D0.cls==='cav'||D0.cls==='siege'||D0.cls==='trade'?46:40,UNIT_FLIP.has(u.type));ctx.globalAlpha=1;return}}
     if(V){const big=V[1].big,p0=big&&isoW(u.x,u.y);if(big){ctx.save();ctx.translate(p0.x,p0.y);ctx.scale(big,big);ctx.translate(-p0.x,-p0.y)}
       drawUnit(Object.assign(Object.create(u),{type:V[0],rtype:u.type,px:true},V[1]));if(big){ctx.restore();heroBanner(u)}ctx.globalAlpha=1;return}
     if(u.type==='cannon'||u.type==='fieldgun'||u.type==='gatling'){drawCannon(u);ctx.globalAlpha=1;return}
@@ -452,6 +454,7 @@ function drawHwacha(u){
   for(const wx of [-7,7]){ctx.fillStyle='#3a2614';ctx.beginPath();ctx.arc(x+wx,y-4,3.8,0,7);ctx.fill()}
 }
 const UTOP={fishboat:34,galley:46,transport:44,chariot:34,gercart:34,dragoon:38,mameluke:40,cataphract:40,hero_ramesses:36,hero_alex:42,scout:38,knight:40,horsearcher:38,camel:42,cuirassier:40,gaema:40,keshik:40,mangudai:38,hero_genghis:40,hero_subutai:42,cannon:30,hwacha:32,ram:30,trebuchet:46,cart:28,...Object.fromEntries(Object.entries(RULESETS.civ.UD).filter(([k,d])=>d.hero).map(([k,d])=>[k,d.cls==='cav'?70:58]))};
+function utop(o){if(RULES==='civ'&&UNIT_ART.has(o.type)){const c=UD[o.type].cls;return(c==='cav'||c==='siege'||c==='trade'?46:40)+2}return UTOP[o.type]||29}
 function hpBar(x,y,w,f,own){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x-w/2-1,y-1,w+2,5);ctx.fillStyle=own?(f>0.5?'#6fc26b':f>0.25?'#e2a23b':'#e45b4f'):'#e45b4f';ctx.fillRect(x-w/2,y,w*f,3)}
 const LIGHT={dock:50,tc:110,castle:130,tower:60,house:50,barracks:70,market:70,temple:80,wonder:140,mill:40,blacksmith:55,gate:40};
 const DAY_LEN=600;
@@ -537,7 +540,7 @@ function render(){
   // health bars over fog
   for(const o of list){
     if(o.kind==='unit'&&o.say)drawSpeech(o);
-    if(o.kind==='unit'&&(selSet.has(o)||o.hp<o.maxHp)){const p=isoW(o.x,o.y);hpBar(p.x,p.y-(UTOP[o.type]||29),UTOP[o.type]?22:16,o.hp/o.maxHp,o.owner===0)}
+    if(o.kind==='unit'&&(selSet.has(o)||o.hp<o.maxHp)){const p=isoW(o.x,o.y);const ut=utop(o);hpBar(p.x,p.y-ut,ut>29?22:16,o.hp/o.maxHp,o.owner===0)}
     else if(o.kind==='bld'&&(selSet.has(o)||o.hp<o.maxHp)){const p=isoT(o.tx+o.w/2,o.ty+o.h/2);hpBar(p.x,p.y-(BH[o.type]||10)-16,o.w*22,o.hp/o.maxHp,o.owner===0)}
     if(o.kind==='bld'&&o.garrison&&o.garrison.length&&knownTo0(o)){const p=isoT(o.tx+o.w/2,o.ty+o.h/2),y=p.y-(BH[o.type]||10)-28;ctx.fillStyle='rgba(20,24,34,.85)';ctx.beginPath();ctx.roundRect(p.x-13,y-8,26,15,7);ctx.fill();ctx.strokeStyle=OWN[o.owner].c;ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle='#f4ecd4';ctx.font='700 10px "IBM Plex Mono",monospace';ctx.textAlign='center';ctx.fillText(o.garrison.length,p.x,y+3.5)}
   }

@@ -33,12 +33,14 @@ def key(path):
     rgba = np.dstack([out, alpha * 255]).astype(np.uint8)
     img = Image.fromarray(rgba, 'RGBA')
     # Gemini sparkle in the bottom-right corner: clear it when it sits on background
-    bx0, by0 = int(W * 0.93), int(H * 0.93)
-    box = alpha[by0:H, bx0:W]
-    edge = np.concatenate([box[0], box[:, 0]])
-    if (edge < 0.05).mean() > 0.6:
-        al = np.asarray(img.getchannel('A')).copy(); al[by0:H, bx0:W] = 0
-        img.putalpha(Image.fromarray(al))
+    # the sparkle can straddle the smaller box: prefer a box whose edge is fully clear, else the old 60% rule
+    for f, need in ((0.93, 0.98), (0.90, 0.98), (0.87, 0.98), (0.93, 0.6)):
+        bx0, by0 = int(W * f), int(H * f)
+        box = alpha[by0:H, bx0:W]
+        edge = np.concatenate([box[0], box[:, 0]])
+        if (edge < 0.05).mean() > need:
+            al = np.asarray(img.getchannel('A')).copy(); al[by0:H, bx0:W] = 0
+            img.putalpha(Image.fromarray(al)); break
     return img
 
 def fit(img, w, h):
@@ -55,17 +57,17 @@ for p in sorted(glob.glob(os.path.join(SRC, '*.png')) + glob.glob(os.path.join(S
         fit(img, 384, 512).save(os.path.join(d, name[5:] + '.webp'), quality=88, method=6)
         W = img.width; sq = img.crop((0, 0, W, W))                 # head-and-shoulders square for buttons
         sq.resize((192, 192), Image.LANCZOS).save(os.path.join(d, name[5:] + '_icon.webp'), quality=88, method=6)
-    elif name.startswith('map_'):                               # heroes on the map: full figure facing lower right, magenta = team colour
-        d = os.path.join(OUT, 'mapheroes'); os.makedirs(d, exist_ok=True)
+    elif name.startswith('map_') or name.startswith('unit_'):   # heroes / common units on the map: full figure facing lower right, magenta = team colour
+        d = os.path.join(OUT, 'mapheroes' if name.startswith('map_') else 'units'); os.makedirs(d, exist_ok=True)
         c = img.crop(bbox); c = c.crop(c.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()); a = np.asarray(c).astype(np.float32)  # trim faint specks so the base sits on the footprint
         r, g, b_, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
         w = np.clip((np.minimum(r, b_) - g - 50) / 80, 0, 1) * (np.minimum(r, b_) > 90)
         v = np.clip(np.maximum(r, b_) * 1.1, 0, 255); out = a.copy()
         for k in range(3): out[..., k] = a[..., k] * (1 - w) + v * w
         H2 = 256; W2 = max(1, round(c.width * H2 / c.height))
-        Image.fromarray(out.astype(np.uint8), 'RGBA').resize((W2, H2), Image.LANCZOS).save(os.path.join(d, name[4:] + '.webp'), quality=88, method=6)
+        Image.fromarray(out.astype(np.uint8), 'RGBA').resize((W2, H2), Image.LANCZOS).save(os.path.join(d, name.split('_', 1)[1] + '.webp'), quality=88, method=6)
         m = np.zeros_like(a); m[..., :3] = 255; m[..., 3] = w * al
-        Image.fromarray(m.astype(np.uint8), 'RGBA').resize((W2, H2), Image.LANCZOS).save(os.path.join(d, name[4:] + '_m.webp'), quality=90, method=6)
+        Image.fromarray(m.astype(np.uint8), 'RGBA').resize((W2, H2), Image.LANCZOS).save(os.path.join(d, name.split('_', 1)[1] + '_m.webp'), quality=90, method=6)
     elif name.startswith('foe_'):                               # mission enemy leaders: portrait like the heroes
         d = os.path.join(OUT, 'foes'); os.makedirs(d, exist_ok=True)
         fit(img, 384, 512).save(os.path.join(d, name[4:] + '.webp'), quality=88, method=6)

@@ -15,7 +15,7 @@ try{const v=+localStorage.getItem('dawn.speed');if(SPEEDS.includes(v))SPEED=v}ca
 function setSpeed(v){SPEED=v;try{localStorage.setItem('dawn.speed',String(v))}catch(e){}speedLabel();if(G&&started)toast('게임 속도 '+v+'×'+(v<1?' (느리게)':v>1?' (빠르게)':''))}
 function speedLabel(){const b=$('#b-speed');if(b){b.textContent='속도 '+SPEED+'×';b.classList.toggle('on',SPEED!==1)}}
 // ---------- background music (files in art/music, made with Gemini; silent until they exist) ----------
-const MUSIC_FILES=[];   // e.g. 'title','ancient','medieval','gunpowder','modern','battle','victory','defeat'
+const MUSIC_FILES=['title','ancient','medieval','gunpowder','modern','battle','victory','defeat'];
 const MUS={on:true,vol:0.45,el:null,cur:null,want:null,fade:0,old:null,battleT:-99};
 try{const v=JSON.parse(localStorage.getItem('dawn.music')||'null');if(v){MUS.on=!!v.on;MUS.vol=Math.max(0,Math.min(1,+v.vol||0))}}catch(e){}
 function musicSave(){try{localStorage.setItem('dawn.music',JSON.stringify({on:MUS.on,vol:MUS.vol}))}catch(e){}}
@@ -30,13 +30,17 @@ function musicTick(dt){
   if(!MUSIC_FILES.length)return;
   const want=MUS.on&&SFX.ac?musicWant():null,name=want&&MUSIC_FILES.includes(want)?want:want&&want!=='battle'&&MUSIC_FILES.includes('ancient')&&AGE_MUSIC.includes(want)?'ancient':null;
   if(name!==MUS.cur){
-    if(MUS.el){MUS.old=MUS.el;MUS.el=null}
+    MUS.el=null;
     MUS.cur=name;
-    if(name){const a=new Audio('art/music/'+name+'.mp3');a.loop=name!=='victory'&&name!=='defeat';a.volume=0;a.play().catch(()=>{});MUS.el=a}
+    if(name){ // keep one element per track so the age music picks up where it left off after a battle
+      const P=MUS.pool||(MUS.pool={});let a=P[name];
+      if(!a){a=P[name]=new Audio('art/music/'+name+'.mp3');a.loop=name!=='victory'&&name!=='defeat'}
+      else if(!a.loop||name==='battle')a.currentTime=0;
+      if(a.paused)a.volume=0;a.play().catch(()=>{});MUS.el=a}
   }
   const tv=MUS.on?MUS.vol*(paused?0.4:1):0;
   if(MUS.el)MUS.el.volume=Math.min(tv,MUS.el.volume+dt*0.5);
-  if(MUS.old){MUS.old.volume=Math.max(0,MUS.old.volume-dt*0.6);if(MUS.old.volume<=0.001){MUS.old.pause();MUS.old=null}}
+  for(const k in MUS.pool||{}){const a=MUS.pool[k];if(a===MUS.el||a.paused)continue;a.volume=Math.max(0,a.volume-dt*0.6);if(a.volume<=0.001)a.pause()}
 }
 function sfxSave(){try{localStorage.setItem('dawn.sfx',JSON.stringify({on:SFX.on,vol:SFX.vol}))}catch(e){}}
 function sfxApply(){if(SFX.out)SFX.out.gain.value=SFX.on?SFX.vol:0;const b=$('#b-snd');if(b){b.textContent=SFX.on?'소리 켬':'소리 끔';b.setAttribute('aria-pressed',SFX.on?'true':'false')}}
