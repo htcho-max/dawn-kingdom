@@ -171,6 +171,13 @@ function drawShip(u){
   else{ctx.fillStyle=SKIN;for(const ox of [-8,6]){ctx.beginPath();ctx.arc(ox,-11,2,0,7);ctx.fill()}}
   ctx.restore();
 }
+// one painted picture for a unit (문명의 시대): flipped to face its way, a little bob while walking, a lunge when it strikes
+const UNIT_ART=new Set([]); // unit_<type>.png from the 4th art request, filled in as they arrive
+function drawArtUnit(u,im,h){
+  const p0=isoW(u.x,u.y),w=h*im.width/im.height,f=(Math.cos(u.face)-Math.sin(u.face))>=0?1:-1;
+  const bob=u.moving?Math.abs(Math.sin(u.anim*9))*-2:0,atk=u.state==='attack'&&u.work&&u.cd>rateOf(u)-0.25?3:0;
+  ctx.save();ctx.translate(p0.x+f*atk,p0.y+2+bob);ctx.scale(f,1);ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
+}
 function drawUnit(u){
   if(UD[u.type].ship)return drawShip(u);
   if(!u.lb&&!u.px){const p0=isoW(u.x,u.y),k=RAD[UD[u.type].cls]/6;ctx.fillStyle=OWN[u.owner].c;ctx.globalAlpha=0.4;ell(p0.x,p0.y+0.5,8.5*k,4.2*k);ctx.fill();ctx.globalAlpha=1}
@@ -179,10 +186,9 @@ function drawUnit(u){
     const V=VARIANT[u.type],D0=UD[u.type];
     if(D0&&D0.hero){const p0=isoW(u.x,u.y),k=RAD[D0.cls]/6;ctx.strokeStyle='#f2c94c';ctx.lineWidth=2;ell(p0.x,p0.y+0.5,10*k,5*k);ctx.stroke();
       const im=tintArt('art/mapheroes/'+D0.img,u.owner);
-      if(im){const cav=D0.cls==='cav',h=cav?66:54,w=h*im.width/im.height,f=(Math.cos(u.face)-Math.sin(u.face))>=0?1:-1;
-        const bob=u.moving?Math.abs(Math.sin(u.anim*9))*-2:0,atk=u.state==='attack'&&u.work&&u.cd>rateOf(u)-0.25?3:0;
-        ctx.save();ctx.translate(p0.x+f*atk,p0.y+2+bob);ctx.scale(f,1);ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();ctx.globalAlpha=1;return}
+      if(im){drawArtUnit(u,im,D0.cls==='cav'?66:54);ctx.globalAlpha=1;return}
       drawUnit(Object.assign(Object.create(u),{type:D0.base,rtype:u.type,px:true,hero:true},VARIANT_HERO[u.type]||{}));heroBanner(u);ctx.globalAlpha=1;return}
+    if(RULES==='civ'&&UNIT_ART.has(u.type)){const im=tintArt('art/units/'+u.type,u.owner);if(im){drawArtUnit(u,im,D0.cls==='cav'||D0.cls==='siege'||D0.cls==='trade'?46:40);ctx.globalAlpha=1;return}}
     if(V){const big=V[1].big,p0=big&&isoW(u.x,u.y);if(big){ctx.save();ctx.translate(p0.x,p0.y);ctx.scale(big,big);ctx.translate(-p0.x,-p0.y)}
       drawUnit(Object.assign(Object.create(u),{type:V[0],rtype:u.type,px:true},V[1]));if(big){ctx.restore();heroBanner(u)}ctx.globalAlpha=1;return}
     if(u.type==='cannon'||u.type==='fieldgun'||u.type==='gatling'){drawCannon(u);ctx.globalAlpha=1;return}

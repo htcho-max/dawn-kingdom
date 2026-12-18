@@ -270,6 +270,7 @@ window.addEventListener('keydown',e=>{
   if(e.key==='p'||e.key==='P'||e.key==='ㅔ'){togglePause();return}
   if(e.key==='+'||e.key==='='){setZoom(Z*1.2);return}
   if(e.key==='-'||e.key==='_'){setZoom(Z/1.2);return}
+  if(e.key==='['||e.key===']'){const i=SPEEDS.indexOf(SPEED);setSpeed(SPEEDS[Math.max(0,Math.min(SPEEDS.length-1,i+(e.key===']'?1:-1)))]);return}
   if(G.over||paused)return;
   if(e.key==='h'||e.key==='H'||e.key==='ㅗ'){const tc=G.blds.find(b=>b.owner===0&&b.type==='tc');if(tc){selectArr([tc]);centerOn(tc)}return}
   if(e.key==='.'){selectIdle();return}
@@ -292,6 +293,7 @@ function selectIdle(){const idle=G.units.filter(u=>u.owner===0&&u.type==='villag
 $('#b-idle').onclick=()=>{if(G&&started)selectIdle()};
 $('#b-army').onclick=()=>{if(!G||!started)return;const a=G.units.filter(u=>u.owner===0&&u.type!=='villager');if(!a.length){toast('군대가 없습니다. 병영에서 훈련하세요');return}selectArr(a)};
 $('#b-pause').onclick=()=>togglePause();
+$('#b-speed').onclick=()=>{const i=SPEEDS.indexOf(SPEED);setSpeed(SPEEDS[(i+1)%SPEEDS.length])};
 $('#b-dip').onclick=()=>{if(G&&started&&G.dip)dipToggle()};
 $('#b-snd').onclick=()=>{audioInit();SFX.on=!SFX.on;sfxApply();sfxSave();if(SFX.on)play('cmd')};
 window.addEventListener('pointerdown',()=>{if(SFX.ac&&SFX.ac.state==='suspended')SFX.ac.resume().catch(()=>{})},{capture:true});

@@ -154,17 +154,21 @@ function togglePause(refresh){
     <h2>다른 기기로 옮기기</h2>${XFER_HTML}
     <h2>조작</h2><div class="setrow"><label class="field">터치 조작<select id="touch-pref"><option value="auto">자동 (터치 기기에서 켬)</option><option value="on">항상 켜기</option><option value="off">끄기</option></select></label><label class="field">화면 가장자리 스크롤<select id="edge-pref"><option value="0">끄기 (방향키로 이동)</option><option value="1">켜기</option></select></label></div>
     <h2>소리</h2><div class="sound"><label><input type="checkbox" id="snd-on" ${SFX.on?'checked':''}> 효과음</label><input type="range" id="snd-vol" min="0" max="1" step="0.05" value="${SFX.vol}" aria-label="음량"></div>
+    <div class="sound"><label><input type="checkbox" id="mus-on" ${MUS.on?'checked':''}> 배경음악${MUSIC_FILES.length?'':' (곧 추가)'}</label><input type="range" id="mus-vol" min="0" max="1" step="0.05" value="${MUS.vol}" aria-label="음악 음량"></div>
+    <div class="sound"><span>게임 속도</span>${SPEEDS.map(v=>`<button class="ghost sm spd${v===SPEED?' on':''}" data-spd="${v}">${v}×</button>`).join('')}</div>
     <h2>조작</h2>${HELP}<div class="row"><button class="go" id="resume">계속하기</button><button class="ghost" id="quit">처음 화면으로</button></div></div>`;
     wireSlots(overlay);wireXfer(overlay,true);
     $('#edge-pref').value=edgeScroll?'1':'0';$('#edge-pref').onchange=e=>{edgeScroll=e.target.value==='1';try{localStorage.setItem('dawn.edge',edgeScroll?'1':'0')}catch(_){}};
     $('#touch-pref').value=touchPref;$('#touch-pref').onchange=e=>{touchPref=e.target.value;try{localStorage.setItem('dawn.touch',touchPref)}catch(_){}applyTouch()};
     $('#snd-on').onchange=e=>{SFX.on=e.target.checked;audioInit();sfxApply();sfxSave()};
     $('#snd-vol').oninput=e=>{SFX.vol=+e.target.value;sfxApply();sfxSave()};
+    $('#mus-on').onchange=e=>{MUS.on=e.target.checked;audioInit();musicSave()};$('#mus-vol').oninput=e=>{MUS.vol=+e.target.value;musicSave()};
+    overlay.querySelectorAll('[data-spd]').forEach(b=>b.onclick=()=>{setSpeed(+b.dataset.spd);overlay.querySelectorAll('[data-spd]').forEach(x=>x.classList.toggle('on',x===b))});
     $('#resume').onclick=()=>togglePause();$('#quit').onclick=()=>{saveTo('auto');paused=false;$('#b-pause').textContent='일시정지';G=null;showStart()}}
   else overlay.hidden=true;
 }
 function endGame(win,reason){
-  if(G.over)return;G.over=true;placing=null;play(win?'win':'lose');recordHist();
+  if(G.over)return;G.over=true;G.won=!!win;placing=null;play(win?'win':'lose');recordHist();
   const mis=scnDef(),MF=mis?scnFind(mis.id):null,ML=MF?MF.list:SCN,civc=ML===CSCN,mi=MF?MF.i:-1;if(mis&&win)campWin();
   const s0=G.stats[0];$('#hint').hidden=true;$('#guide').hidden=true;
   const g0=G;setTimeout(()=>{if(G!==g0)return;overlay.hidden=false;toastsEl.innerHTML='';

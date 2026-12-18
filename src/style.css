@@ -325,3 +325,6 @@ body.touch .qi{padding:6px 10px;font-size:13px}
 .card .endscene{width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:10px;display:block;margin-bottom:10px}
 .campdiff{display:inline-flex;margin:0 0 10px}
 #opt-size{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+
+#b-speed.on{border-color:var(--brass);color:var(--brass)}
+.sound .spd{margin-left:6px;padding:3px 9px}.sound .spd.on{border-color:var(--brass);color:var(--brass)}

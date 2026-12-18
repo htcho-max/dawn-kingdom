@@ -117,3 +117,17 @@ test('the sea: a dock on the shore, fishing boats bring fish, a galley sinks an 
     assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });
+
+test('game speed: half, normal and double speed advance the clock accordingly and are remembered', async () => {
+  const g = await openGame();
+  try {
+    await g.page.click('#go'); await g.page.waitForTimeout(400);
+    const run = async (v) => { await g.ev((v) => __rts.setSpeed(v), v); const a = await g.ev(() => __rts.G.t); await g.page.waitForTimeout(1500); return (await g.ev(() => __rts.G.t)) - a; };
+    const slow = await run(0.5), fast = await run(2);
+    assert.ok(fast > slow * 2.5, `slow ${slow} fast ${fast}`);
+    assert.equal(await g.ev(() => localStorage.getItem('dawn.speed')), '2');
+    assert.match(await g.page.textContent('#b-speed'), /2×/);
+    await g.ev(() => __rts.setSpeed(1));
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
