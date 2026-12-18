@@ -8,6 +8,9 @@ function spawnUnit(type,owner,x,y){
   const u={kind:'unit',id:G.nid++,type,owner,x,y,...(D.hold?{garrison:[]}:{}),hp:hp0,maxHp:hp0,gspd:0,state:'idle',path:[],tgt:null,carry:{t:null,n:0},cd:0,repath:0,stuck:0,acq:Math.random()*0.4,face:Math.PI/2,anim:Math.random()*10,gtype:null,moving:false};
   G.units.push(u);return u;
 }
+function launchSpot(b){const wb=waterBody(),body=dockBody(b.tx,b.ty);
+  for(let r=1;r<6;r++)for(let y=b.ty-r;y<b.ty+b.h+r;y++)for(let x=b.tx-r;x<b.tx+b.w+r;x++){if(!inb(x,y))continue;const i=idx(x,y);if(G.block[i]===WATER&&wb[i]===body)return{x:x*T+T/2,y:y*T+T/2}}
+  return freeAround(b,0,true)}
 function freeAround(b,skip=0,ship=false){
   if(ship){NAV=1;const r=freeAround0(b,skip,true);NAV=0;return r}return freeAround0(b,skip,false)}
 function freeAround0(b,skip,ship){
@@ -30,9 +33,11 @@ function waterBody(){
   if(G.wbody&&G.wbody.length===N)return G.wbody;const L=new Int16Array(N).fill(-1);let n=0;
   for(let i=0;i<N;i++){if(!G.water[i]||L[i]>=0)continue;const q=[i];L[i]=n;while(q.length){const c=q.pop(),cx=c%MW,cy=(c/MW)|0;
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;if(!inb(nx,ny))continue;const j=idx(nx,ny);if(G.water[j]&&L[j]<0){L[j]=n;q.push(j)}}}n++}
+  G.wbsize=new Int32Array(n);for(let i=0;i<N;i++)if(L[i]>=0)G.wbsize[L[i]]++;
   return G.wbody=L;
 }
-function dockBody(tx,ty){const wb=waterBody();for(let y=ty-1;y<=ty+2;y++)for(let x=tx-1;x<=tx+2;x++)if(inb(x,y)&&wb[idx(x,y)]>=0)return wb[idx(x,y)];return -1}
+// the biggest stretch of water a dock touches (a dock between a pond and the lake serves the lake)
+function dockBody(tx,ty){const wb=waterBody();let best=-1,bs=0;for(let y=ty-1;y<=ty+2;y++)for(let x=tx-1;x<=tx+2;x++)if(inb(x,y)&&wb[idx(x,y)]>=0&&G.wbsize[wb[idx(x,y)]]>bs){best=wb[idx(x,y)];bs=G.wbsize[best]}return best}
 const fishIn=b=>{const wb=waterBody();return G.res.filter(r=>r.sub==='fish'&&!r.dead&&wb[idx(r.tx,r.ty)]===b).length};
 function nearestRes(rt,x,y,maxPx,sub,excl){
   const wb=sub==='fish'?waterBody():null,wf=wb?wb[idx(Math.max(0,Math.min(MW-1,Math.floor(x/T))),Math.max(0,Math.min(MH-1,Math.floor(y/T))))]:-1;
@@ -235,8 +240,8 @@ function updUnit0(u,dt){
       if(u.carry.t&&u.carry.t!==rtOf(o))u.carry={t:null,n:0};
       if(u.carry.n>=capOfU(u)){u.state='return';u.path=[];u.dropT=null;break}
       const farm=o.kind==='bld';
-      const r=approach(u,o,farm?0.5:D.ship?1.6*T:T,dt);
-      if(r===-1){const alt=farm?null:nearestRes(u.gtype,u.x,u.y,10*T,o.sub,o);if(alt){u.tgt=alt;u.path=[]}else{resetU(u);u.state='idle'}break}
+      const r=approach(u,o,farm?0.5:D.ship?2.2*T:T,dt);
+      if(r===-1){if(D.ship)o.unr=G.t;const alt=farm?null:nearestRes(u.gtype,u.x,u.y,D.ship?24*T:10*T,o.sub,o);if(alt){u.tgt=alt;u.path=[]}else{resetU(u);u.state='idle'}break}
       if(r===1){
         const c=center(o);u.face=Math.atan2(c.y-u.y,c.x-u.x);
         const mul=u.owner!==0?DIFF[G.aiDiff[u.owner]].gather:1;
@@ -254,7 +259,7 @@ function updUnit0(u,dt){
       let d=u.dropT;
       if(!d||d.dead)d=u.dropT=nearestDrop(u.owner,u.carry.t,u.x,u.y,D.ship);
       if(!d){u.state='idle';break}
-      const r=approach(u,d,D.ship?2*T:T,dt);
+      const r=approach(u,d,D.ship?3*T:T,dt);
       if(r===-1){u.dropT=null;u.state='idle';break}
       if(r===1){
         const n=Math.round(u.carry.n);G.players[u.owner][u.carry.t]+=n;G.stats[u.owner].gathered+=n;
@@ -313,7 +318,7 @@ function updBld(b,dt){
         b.qt=0;b.queue.shift();
         if(isT)applyTech(b.owner,t);
         else{
-          const p=freeAround(b,Math.floor(Math.random()*4),!!UD[t].ship);const u=spawnUnit(t,b.owner,p.x,p.y);G.stats[b.owner].trained++;if(t==='cart')u.homeM=b;if(b.owner===0)play('train',p.x,p.y);
+          const p=UD[t].ship?launchSpot(b):freeAround(b,Math.floor(Math.random()*4));const u=spawnUnit(t,b.owner,p.x,p.y);G.stats[b.owner].trained++;if(t==='cart')u.homeM=b;if(b.owner===0)play('train',p.x,p.y);
           if(b.rally){
             const ro=b.rally.obj;
             if(ro&&!ro.dead&&u.type==='villager'&&(ro.kind==='res'&&ro.sub!=='fish'||ro.type==='farm'))cmdGather(u,ro);

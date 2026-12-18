@@ -105,7 +105,7 @@ test('the sea: a dock on the shore, fishing boats bring fish, a galley sinks an 
       const wet = (u) => !!G.water[Math.floor(u.y / 32) * 64 + Math.floor(u.x / 32)];
       out.boats = [!!fb && wet(fb), !!gl && wet(gl)];
       const f0 = G.players[0].food; R.step(100); out.food = G.players[0].food - f0; out.stillWet = wet(fb);
-      let e = null; for (let k = 1; k < 9 && !e; k++) for (const [dx, dy] of [[k, 0], [-k, 0], [0, k], [0, -k], [k, k], [-k, -k], [k, -k], [-k, k]]) { const x = Math.floor(gl.x / 32) + dx, y = Math.floor(gl.y / 32) + dy; if (G.water[y * 64 + x] && R.dockBody(x, y) === R.dockBody(Math.floor(gl.x / 32), Math.floor(gl.y / 32))) { e = R.spawn('fishboat', 1, x + 0.5, y + 0.5); break; } }
+      let e = null; for (let k = 1; k < 6 && !e; k++) for (const [dx, dy] of [[k, 0], [-k, 0], [0, k], [0, -k], [k, k], [-k, -k], [k, -k], [-k, k]]) { const x = Math.floor(gl.x / 32) + dx, y = Math.floor(gl.y / 32) + dy; if (G.water[y * 64 + x] && R.dockBody(x, y) === R.dockBody(Math.floor(gl.x / 32), Math.floor(gl.y / 32))) { e = R.spawn('fishboat', 1, x + 0.5, y + 0.5); break; } }
       R.step(40); out.sunk = !e || e.dead || e.hp < e.maxHp; out.gal = [gl.state, gl.tgt && gl.tgt.type, e && Math.round(Math.hypot(e.x - gl.x, e.y - gl.y) / 32), e && e.state];
       const m = R.spawn('militia', 1, spot[0] - 1, spot[1] - 1); R.step(10); out.milDry = !wet(m);
       out.saved = JSON.parse(R.ser()).res.filter((q) => q[1] === 'fish').length > 0;

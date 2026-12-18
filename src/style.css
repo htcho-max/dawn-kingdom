@@ -328,3 +328,15 @@ body.touch .qi{padding:6px 10px;font-size:13px}
 
 #b-speed.on{border-color:var(--brass);color:var(--brass)}
 .sound .spd{margin-left:6px;padding:3px 9px}.sound .spd.on{border-color:var(--brass);color:var(--brass)}
+
+/* 역사 도감 */
+.card.codex{max-width:820px}
+.cxhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.cxhead h1{margin:0}
+.cxtabs{margin:10px 0}.cxtabs small{opacity:.7;font-size:11px}
+.cxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0}
+.cxe{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:inherit;cursor:pointer;font:inherit}
+.cxe img{width:72px;height:72px;object-fit:contain}.cxe b{font-size:13px}.cxe small{font-size:11px;color:var(--muted);text-align:center}
+.cxe.on{border-color:var(--brass)}.cxe.lock img{filter:brightness(0) opacity(.45)}.cxe.lock b{color:var(--muted)}
+.cxdetail{display:flex;gap:14px;align-items:flex-start;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:8px;margin:6px 0}
+.cxdetail img{width:120px;height:120px;object-fit:contain;flex:none}.cxdetail h3{margin:0 0 6px}.cxdetail h3 small{font-weight:400;color:var(--muted);font-size:12px}.cxdetail p{margin:4px 0;line-height:1.6}
+@media (max-width:520px){.cxdetail{flex-direction:column}.cxdetail img{width:90px;height:90px}}

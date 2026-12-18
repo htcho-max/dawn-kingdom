@@ -105,7 +105,7 @@ function celebrate(x,y,owner,card){
 // ---------- wonders: civilization effects and the five-minute victory ----------
 const WONDER_HOLD=300;
 function wonderTick(dt){
-  G.wonTk=(G.wonTk||0)-dt;if(G.wonTk>0)return;G.wonTk=0.5;
+  G.wonTk=(G.wonTk||0)-dt;if(G.wonTk>0)return;G.wonTk=0.5;codexTick();
   const ws=G.blds.filter(b=>b.type==='wonder'&&!b.dead&&b.built>=1);
   G.wfx={};for(const w of ws){const c=G.players[w.owner].civ;if(c)(G.wfx[c]=G.wfx[c]||new Set()).add(w.owner)}
   for(const w of ws){

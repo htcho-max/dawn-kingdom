@@ -40,6 +40,7 @@ function civTabHTML(){
   const R=RULESETS.civ,pref=(()=>{try{return JSON.parse(localStorage.getItem('dawn.civsetup')||'{}')}catch(e){return{}}})();
   const mine=R.CIV[pref.civ]?pref.civ:Object.keys(R.CIV)[0];
   return`<div class="civbanner"><img src="art/scenes/title.webp" alt=""><div><b>문명의 시대</b><span>베타 · 7개 문명, 영웅 14명, 고대부터 근대까지, 외교</span></div></div>
+  <div class="row"><button class="ghost" id="cv-codex">역사 도감 <small>${(()=>{const s=codexLoad(),e=codexEntries();return e.filter(x=>s[x.key]).length+' / '+e.length})()}</small></button></div>
   ${civCampHTML()}
   <h2>문명 대전</h2>
   <p class="lede">실제 문명을 골라 고대에서 시작합니다. 시대가 오르면 병사들이 새 무기를 받고, 마을회관에서 문명의 영웅을 부를 수 있습니다.</p>
@@ -63,6 +64,7 @@ function civTabHTML(){
 }
 function wireCivTab(root){
   const go=root.querySelector('#cv-go');if(!go)return;wireCivCamp(root);
+  const cx=root.querySelector('#cv-codex');if(cx)cx.onclick=()=>codexOpen();
   const npChk=()=>{const big=+$('#cv-size').value>=96,n=+$('#cv-np').value;$('#cv-npnote').hidden=big||n<=4};$('#cv-size').onchange=npChk;$('#cv-np').onchange=npChk;npChk();
   go.onclick=()=>{audioInit();const civ=(root.querySelector('input[name=civ]:checked')||{}).value,wv=+$('#cv-win').value,wonderWin=!!(wv&1),relicWin=!!(wv&2),np=+$('#cv-np').value,size=+$('#cv-size').value,diff=$('#cv-diff').value,mtype=$('#cv-mt').value,dip=$('#cv-dip').value;
     try{localStorage.setItem('dawn.civsetup',JSON.stringify({civ,np,size,diff,mtype,wonderWin,relicWin,dip}))}catch(e){}
@@ -156,7 +158,7 @@ function togglePause(refresh){
     <h2>소리</h2><div class="sound"><label><input type="checkbox" id="snd-on" ${SFX.on?'checked':''}> 효과음</label><input type="range" id="snd-vol" min="0" max="1" step="0.05" value="${SFX.vol}" aria-label="음량"></div>
     <div class="sound"><label><input type="checkbox" id="mus-on" ${MUS.on?'checked':''}> 배경음악${MUSIC_FILES.length?'':' (곧 추가)'}</label><input type="range" id="mus-vol" min="0" max="1" step="0.05" value="${MUS.vol}" aria-label="음악 음량"></div>
     <div class="sound"><span>게임 속도</span>${SPEEDS.map(v=>`<button class="ghost sm spd${v===SPEED?' on':''}" data-spd="${v}">${v}×</button>`).join('')}</div>
-    <h2>조작</h2>${HELP}<div class="row"><button class="go" id="resume">계속하기</button><button class="ghost" id="quit">처음 화면으로</button></div></div>`;
+    <h2>조작</h2>${HELP}<div class="row"><button class="go" id="resume">계속하기</button><button class="ghost" id="quit">처음 화면으로</button>${RULES==='civ'?'<button class="ghost" id="p-codex">역사 도감</button>':''}</div></div>`;
     wireSlots(overlay);wireXfer(overlay,true);
     $('#edge-pref').value=edgeScroll?'1':'0';$('#edge-pref').onchange=e=>{edgeScroll=e.target.value==='1';try{localStorage.setItem('dawn.edge',edgeScroll?'1':'0')}catch(_){}};
     $('#touch-pref').value=touchPref;$('#touch-pref').onchange=e=>{touchPref=e.target.value;try{localStorage.setItem('dawn.touch',touchPref)}catch(_){}applyTouch()};
@@ -164,7 +166,7 @@ function togglePause(refresh){
     $('#snd-vol').oninput=e=>{SFX.vol=+e.target.value;sfxApply();sfxSave()};
     $('#mus-on').onchange=e=>{MUS.on=e.target.checked;audioInit();musicSave()};$('#mus-vol').oninput=e=>{MUS.vol=+e.target.value;musicSave()};
     overlay.querySelectorAll('[data-spd]').forEach(b=>b.onclick=()=>{setSpeed(+b.dataset.spd);overlay.querySelectorAll('[data-spd]').forEach(x=>x.classList.toggle('on',x===b))});
-    $('#resume').onclick=()=>togglePause();$('#quit').onclick=()=>{saveTo('auto');paused=false;$('#b-pause').textContent='일시정지';G=null;showStart()}}
+    $('#resume').onclick=()=>togglePause();{const c=$('#p-codex');if(c)c.onclick=()=>codexOpen()}$('#quit').onclick=()=>{saveTo('auto');paused=false;$('#b-pause').textContent='일시정지';G=null;showStart()}}
   else overlay.hidden=true;
 }
 function endGame(win,reason){

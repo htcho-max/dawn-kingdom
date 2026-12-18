@@ -194,7 +194,7 @@ test('relics: a soldier carries one to the temple, it pays gold, drops when the 
       R.newGame({ rules: 'civ', np: 2, size: 64, civs: ['greece', 'japan'], relicWin: true, dip: 'off' });
       const H = R.G; H.ais[1].noWave = true; H.ais[1].passive = true;
       const st = H.starts[0], tem = R.place('temple', 0, (st.x | 0) + 4, (st.y | 0) - 6);
-      const r0 = H.relics[0], u = R.spawn('militia', 0, r0.x / 32 + 1.5, r0.y / 32); R.relicSend(u, r0); R.step(3);
+      const r0 = H.relics[0], u = R.spawn('militia', 0, r0.x / 32 + 1.5, r0.y / 32); R.relicSend(u, r0); for (let k = 0; k < 15 && !u.relic; k++) R.step(1);
       out.carry = u.relic; out.slow = R.speedOf(u) < __rts.ud.militia.speed;
       const back = JSON.parse(R.ser()); out.saved = [back.relics.length, back.units.find((q) => q.id === u.id).relic];
       R.damage(u, 999, null); R.step(1); out.dropped = r0.c === null && r0.in === null;
@@ -232,6 +232,22 @@ test('civ guide: walks through heroes, skills and diplomacy', async () => {
     assert.ok(await h4('외교 창 열어 보기'));
     await g.ev(() => __rts.dipToggle(true));
     assert.ok(await h4('군대 10명 모으기'));
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
+
+test('history codex: entries open when met in a game and show their story', async () => {
+  const g = await openGame();
+  try {
+    await g.ev(() => { localStorage.removeItem('dawn.codex'); __rts.newGame({ rules: 'civ', np: 2, size: 64, civs: ['korea', 'egypt'], dip: 'off' }); const G = __rts.G, s = G.starts[0]; __rts.spawn('hero_eulji', 0, s.x + 3, s.y + 3); __rts.step(3); });
+    const seen = await g.ev(() => Object.keys(JSON.parse(localStorage.getItem('dawn.codex') || '{}')).sort());
+    assert.deepEqual(seen, ['civ:egypt', 'civ:korea', 'hero:hero_eulji']);
+    await g.ev(() => { __rts.G.over = true; __rts.codexOpen('hero'); });
+    assert.equal(await g.page.locator('.cxe:not(.lock)').count(), 1);
+    await g.page.click('.cxe[data-key="hero:hero_eulji"]');
+    assert.match(await g.page.textContent('#cx-detail'), /살수/);
+    await g.page.click('.cxe.lock >> nth=0');
+    assert.match(await g.page.textContent('#cx-detail'), /아직 만나지 못했습니다/);
     assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });

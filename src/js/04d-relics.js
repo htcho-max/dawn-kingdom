@@ -71,7 +71,7 @@ function relicTick(dt){
   for(const u of G.units){
     if(u.dead||!u.relicGo)continue;const r=relicById(u.relicGo);
     if(!r||r.c!=null||r.in!=null){u.relicGo=null;continue}
-    if(Math.hypot(u.x-r.x,u.y-r.y)<T*1.2&&!u.gar)pickRelic(u,r);
+    if(Math.hypot(u.x-r.x,u.y-r.y)<T*1.8&&!u.gar)pickRelic(u,r);
     else if(u.state==='idle'){if(u.owner===0||u.relicTry>2)u.relicGo=null;else{u.relicTry=(u.relicTry||0)+1;cmdMove(u,r.x,r.y);u.relicGo=r.k}}
   }
   // the three-minute hold

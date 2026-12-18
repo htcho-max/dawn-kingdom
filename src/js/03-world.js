@@ -22,6 +22,7 @@ function canPlace(type,tx,ty,owner,margin){
     if(!inb(x,y)||G.place[idx(x,y)])return false;
     if(owner===0&&!G.exp[idx(x,y)])return false;
   }
+  if(G.relics&&G.relics.some(r=>r.c==null&&r.in==null&&r.x>=tx*T-T&&r.x<(tx+D.w+1)*T&&r.y>=ty*T-T&&r.y<(ty+D.h+1)*T))return false; // keep ground relics reachable
   if(D.coast){let wn=0;for(let y=ty-1;y<=ty+D.h;y++)for(let x=tx-1;x<=tx+D.w;x++)if(inb(x,y)&&G.water[idx(x,y)]&&G.block[idx(x,y)]===WATER)wn++;if(wn<2)return false}
   if(margin){
     for(let y=ty-1;y<=ty+D.h;y++)for(let x=tx-1;x<=tx+D.w;x++){
