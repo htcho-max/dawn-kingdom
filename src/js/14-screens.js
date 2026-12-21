@@ -40,7 +40,7 @@ function civTabHTML(){
   const R=RULESETS.civ,pref=(()=>{try{return JSON.parse(localStorage.getItem('dawn.civsetup')||'{}')}catch(e){return{}}})();
   const mine=R.CIV[pref.civ]?pref.civ:Object.keys(R.CIV)[0];
   return`<div class="civbanner"><img src="art/scenes/title.webp" alt=""><div><b>문명의 시대</b><span>베타 · 7개 문명, 영웅 14명, 고대부터 근대까지, 외교</span></div></div>
-  <div class="row"><button class="ghost" id="cv-codex">역사 도감 <small>${(()=>{const s=codexLoad(),e=codexEntries();return e.filter(x=>s[x.key]).length+' / '+e.length})()}</small></button></div>
+  <div class="row"><button class="ghost" id="cv-editor">지도 만들기</button><button class="ghost" id="cv-codex">역사 도감 <small>${(()=>{const s=codexLoad(),e=codexEntries();return e.filter(x=>s[x.key]).length+' / '+e.length})()}</small></button></div>
   ${civCampHTML()}
   <h2>문명 대전</h2>
   <p class="lede">실제 문명을 골라 고대에서 시작합니다. 시대가 오르면 병사들이 새 무기를 받고, 마을회관에서 문명의 영웅을 부를 수 있습니다.</p>
@@ -66,8 +66,11 @@ function wireCivTab(root){
   const go=root.querySelector('#cv-go');if(!go)return;wireCivCamp(root);
   const cx=root.querySelector('#cv-codex');if(cx)cx.onclick=()=>codexOpen();
   const npChk=()=>{const big=+$('#cv-size').value>=96,n=+$('#cv-np').value;$('#cv-npnote').hidden=big||n<=4};$('#cv-size').onchange=npChk;$('#cv-np').onchange=npChk;npChk();
-  go.onclick=()=>{audioInit();const civ=(root.querySelector('input[name=civ]:checked')||{}).value,wv=+$('#cv-win').value,wonderWin=!!(wv&1),relicWin=!!(wv&2),np=+$('#cv-np').value,size=+$('#cv-size').value,diff=$('#cv-diff').value,mtype=$('#cv-mt').value,dip=$('#cv-dip').value;
+  const civPref=()=>{const civ=(root.querySelector('input[name=civ]:checked')||{}).value,wv=+$('#cv-win').value,wonderWin=!!(wv&1),relicWin=!!(wv&2),np=+$('#cv-np').value,size=+$('#cv-size').value,diff=$('#cv-diff').value,mtype=$('#cv-mt').value,dip=$('#cv-dip').value;
     try{localStorage.setItem('dawn.civsetup',JSON.stringify({civ,np,size,diff,mtype,wonderWin,relicWin,dip}))}catch(e){}
+    return{civ,wonderWin,relicWin,np,size,diff,mtype,dip}};
+  {const e=root.querySelector('#cv-editor');if(e)e.onclick=()=>{audioInit();civPref();editorOpen('civ')}}
+  go.onclick=()=>{audioInit();const{civ,wonderWin,relicWin,np,size,diff,mtype,dip}=civPref();
     const opt={rules:'civ',wonderWin,relicWin,dip,size,np,diff,mtype,layout:'ring',teams:'ffa',teamList:Array.from({length:np},()=>'solo'),diffs:Array.from({length:np},()=>diff),civs:Array.from({length:np},(_,i)=>i?'random':civ)};
     overlay.hidden=true;started=true;newGame(opt);resize();toast('마을회관에서 일꾼을 늘리고 중세 시대를 노리세요')};
 }
@@ -111,7 +114,7 @@ function showStart(tab){
   ${SLOTS.some(k=>slotMeta(k))?`<h2>이어하기</h2><div class="slots">${slotRows(false)}</div>`:''}
   <details class="xd"><summary>저장 코드로 불러오기</summary>${XFER_HTML}</details></div>`;
   wireSlots(overlay);wireXfer(overlay,false);wireCampaign(overlay);refreshInstall();
-  {const e=$('#st-editor');if(e)e.onclick=()=>{audioInit();editorOpen()}}
+  {const e=$('#st-editor');if(e)e.onclick=()=>{audioInit();editorOpen('free')}}
   {const a=$('#st-ach');if(a)a.onclick=()=>achOpen((()=>{try{return localStorage.getItem('dawn.tab')}catch(e){return null}})()||undefined)}
   overlay.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;try{localStorage.setItem('dawn.tab',t)}catch(e){}
     overlay.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));for(const k of ['free','camp','civ']){const el=document.getElementById('tab-'+k);if(el)el.hidden=t!==k}});

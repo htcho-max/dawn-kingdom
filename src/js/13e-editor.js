@@ -10,7 +10,9 @@ let ED=null;
 function edNew(size){const n=size*size;ED={name:'내 지도',size,mtype:'grass',water:new Uint8Array(n),tree:new Uint8Array(n),mines:[],berries:[],starts:[[8,8],[size-9,size-9]],tool:'land',brush:3,dirty:false}}
 function edLoad(m){const n=m.size*m.size;ED={name:m.name,size:m.size,mtype:m.mtype||'grass',water:rleDec(m.w,n),tree:rleDec(m.t,n),mines:m.m||[],berries:m.b||[],starts:m.s||[],tool:'land',brush:3,dirty:false}}
 function edPack(){return{name:ED.name,size:ED.size,mtype:ED.mtype,w:rleEnc(ED.water),t:rleEnc(ED.tree),m:ED.mines,b:ED.berries,s:ED.starts}}
-function editorOpen(){
+let ED_FROM='free'; // which start tab opened the editor (back button, which play button leads)
+function editorOpen(from){
+  if(from)ED_FROM=from;
   if(!ED)edNew(64);
   const maps=edMaps();overlay.hidden=false;started=false;
   overlay.innerHTML=`<div class="card editor"><h1>지도 만들기</h1>
@@ -22,7 +24,7 @@ function editorOpen(){
     <div class="setrow"><label class="field">이름<input id="ed-name" maxlength="20" value="${ED.name.replace(/"/g,'')}"></label>
       <label class="field">새 지도 크기<select id="ed-size">${[64,96,128].map(s=>`<option value="${s}" ${ED.size===s?'selected':''}>${MAPS[s].name} ${s}×${s}</option>`).join('')}</select></label>
       <label class="field">저장한 지도<select id="ed-list"><option value="">— 고르기 —</option>${maps.map((m,i)=>`<option value="${i}">${m.name} (${m.size}, ${m.s.length}부족)</option>`).join('')}</select></label></div>
-    <div class="row"><button class="go" id="ed-play">이 지도로 대전</button>${BETA?'<button class="ghost" id="ed-civ">문명의 시대로 대전</button>':''}<button class="ghost" id="ed-save">저장</button><button class="ghost" id="ed-new">새로 만들기</button><button class="ghost" id="ed-del">지우기</button><button class="ghost" id="ed-back">돌아가기</button></div></div>`;
+    <div class="row">${BETA&&ED_FROM==='civ'?'<button class="go" id="ed-civ">문명의 시대로 대전</button><button class="ghost" id="ed-play">클래식으로 대전</button>':`<button class="go" id="ed-play">이 지도로 대전</button>${BETA?'<button class="ghost" id="ed-civ">문명의 시대로 대전</button>':''}`}<button class="ghost" id="ed-save">저장</button><button class="ghost" id="ed-new">새로 만들기</button><button class="ghost" id="ed-del">지우기</button><button class="ghost" id="ed-back">돌아가기</button></div></div>`;
   const cv=$('#ed-cv'),g=cv.getContext('2d');
   const draw=()=>{const S=ED.size,c=cv.width/S;g.fillStyle=ED.mtype==='desert'?'#c9a86a':ED.mtype==='forest'?'#4f7a34':'#6f9a46';g.fillRect(0,0,cv.width,cv.height);
     for(let i=0;i<S*S;i++){const x=i%S,y=(i/S)|0;if(ED.water[i]){g.fillStyle='#3c7f9c';g.fillRect(x*c,y*c,c+0.5,c+0.5)}else if(ED.tree[i]){g.fillStyle='#2f5a2a';g.fillRect(x*c,y*c,c+0.5,c+0.5)}}
@@ -51,12 +53,12 @@ function editorOpen(){
   $('#ed-list').onchange=e=>{const m=edMaps()[+e.target.value];if(m){edLoad(m);editorOpen()}};
   $('#ed-save').onclick=()=>{const l=edMaps(),k=l.findIndex(m=>m.name===ED.name),p=edPack();if(k>=0)l[k]=p;else l.push(p);if(edSaveMaps(l)){ED.dirty=false;toast(`「${ED.name}」을(를) 저장했습니다`);editorOpen()}};
   $('#ed-del').onclick=()=>{const l=edMaps(),k=l.findIndex(m=>m.name===ED.name);if(k<0){toast('저장한 지도가 아닙니다',true);return}if(!confirmArm('ed-del',`「${ED.name}」을(를) 지우려면 한 번 더 누르세요`))return;l.splice(k,1);edSaveMaps(l);edNew(ED.size);editorOpen()};
-  $('#ed-back').onclick=()=>showStart('free');
+  $('#ed-back').onclick=()=>showStart(ED_FROM==='civ'&&BETA?'civ':'free');
   const play=rules=>{if(ED.starts.length<2){toast('시작 위치를 2개 이상 놓으세요',true);return}
     const bad=edUnreachable();if(bad&&!confirmArm('ed-play-'+rules,'걸어서 서로 닿지 않는 시작 위치가 있습니다. 그래도 시작하려면 한 번 더 누르세요'))return;
     let pref={};try{pref=JSON.parse(localStorage.getItem(rules==='civ'?'dawn.civsetup':'dawn.setup')||'{}')}catch(e){}
     const np=ED.starts.length,diff=pref.diff||'normal',opt={rules,custom:edPack(),size:ED.size,np,mtype:ED.mtype,diff,night:pref.night!==false,layout:'ring',teams:'ffa',
-      teamList:Array.from({length:np},()=>'solo'),diffs:Array.from({length:np},()=>diff),civs:Array.from({length:np},(_,i)=>rules==='civ'&&i===0&&pref.civ?pref.civ:'random'),dip:rules==='civ'?(pref.dip||'on'):undefined,wonderWin:pref.wonderWin!==false};
+      teamList:Array.from({length:np},()=>'solo'),diffs:Array.from({length:np},()=>diff),civs:Array.from({length:np},(_,i)=>rules==='civ'&&i===0&&pref.civ?pref.civ:'random'),dip:rules==='civ'?(pref.dip||'on'):undefined,wonderWin:pref.wonderWin!==false,relicWin:rules==='civ'&&!!pref.relicWin};
     audioInit();overlay.hidden=true;started=true;newGame(opt);resize();toast(`「${ED.name}」에서 시작합니다`)};
   $('#ed-play').onclick=()=>play('classic');{const c=$('#ed-civ');if(c)c.onclick=()=>play('civ')}
   draw();

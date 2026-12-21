@@ -533,3 +533,22 @@ test('historical campaign part 2: Ansi walls hold, Gwiju waves come one by one, 
     assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });
+
+test('map editor from the civ tab: back returns there, and a drawn map plays as 문명의 시대 with relics', { timeout: 120_000 }, async () => {
+  const g = await openGame();
+  try {
+    await g.page.evaluate(() => { localStorage.setItem('dawn.beta', '1'); localStorage.removeItem('dawn.civsetup'); });
+    await g.page.reload(); await g.page.waitForFunction(() => window.__rts);
+    await g.page.click('[data-tab=civ]');
+    await g.page.selectOption('#cv-win', '3');
+    await g.page.click('#cv-editor');
+    assert.equal(await g.page.textContent('#ed-civ'), '문명의 시대로 대전');
+    assert.ok(await g.page.$eval('#ed-civ', (b) => b.classList.contains('go')));
+    await g.page.click('#ed-back');
+    assert.ok(await g.page.isVisible('#tab-civ'));
+    await g.page.click('#cv-editor'); await g.page.click('#ed-civ'); await g.page.waitForTimeout(300);
+    const r = await g.ev(() => { const G = __rts.G; return { civ: !!__rts.ud.hero_eulji, relics: (G.relics || []).length, relicWin: !!G.opt.relicWin, np: G.np, custom: !!G.opt.custom }; });
+    assert.deepEqual(r, { civ: true, relics: 5, relicWin: true, np: 2, custom: true });
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});
