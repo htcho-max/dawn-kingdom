@@ -177,10 +177,42 @@ function drawShip(u){
 const UNIT_ART=new Set(['militia','manatarms','spearman','pikeman','halberdier','bayonet','archer','crossbow','musketeer','rifleman','scout','knight','cuirassier','dragoon','ram','cannon','fieldgun','gatling','cart','gercart',
   'gaema','hwacha','mangudai','keshik','chukonu','firelance','samurai','ashigaru','chariot','mameluke','hoplite','cataphract','slinger','gideon']); // 4th art request (unit_<type>.png)
 const UNIT_FLIP=new Set(['gideon','hwacha']); // drawn facing left
+// the painted picture a unit uses (문명의 시대 units and heroes), or null for the drawn figure
+function artOf(u){
+  const D=UD[u.type];if(!D)return null;
+  if(D.hero&&D.img)return{k:'art/mapheroes/'+D.img,h:D.cls==='cav'?66:54,flip:false};
+  if(RULES==='civ'&&UNIT_ART.has(u.type))return{k:'art/units/'+u.type,h:D.cls==='cav'||D.cls==='siege'||D.cls==='trade'?46:40,flip:UNIT_FLIP.has(u.type)};
+  return null;
+}
+// one painted picture, moved like a puppet: the legs scissor and the body bobs while walking (a horse gallops,
+// a cart rocks), it leans back before a blow and lunges into it, a bow or gun kicks back, and it breathes when idle
 function drawArtUnit(u,im,h,flip){
-  const p0=isoW(u.x,u.y),w=h*im.width/im.height,f=((Math.cos(u.face)-Math.sin(u.face))>=0?1:-1)*(flip?-1:1);
-  const bob=u.moving?Math.abs(Math.sin(u.anim*9))*-2:0,atk=u.state==='attack'&&u.work&&u.cd>rateOf(u)-0.25?3:0;
-  ctx.save();ctx.translate(p0.x+f*atk,p0.y+2+bob);ctx.scale(f,1);ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
+  const D=UD[u.type],c=D.cls,mount=c==='cav',wheel=c==='siege'||c==='trade',iw=im.width,ih=im.height,w=h*iw/ih,k=h/40;
+  const p0=isoW(u.x,u.y),f=((Math.cos(u.face)-Math.sin(u.face))>=0?1:-1)*(flip?-1:1);
+  let dx=0,dy=0,rot=0,sy=1,leg=0;
+  if(u.moving){const ph=u.anim*(mount?11:wheel?7:9);
+    if(wheel){dy=-Math.abs(Math.sin(ph))*1.2*k;rot=Math.sin(ph)*0.025}
+    else if(mount){dy=-Math.abs(Math.sin(ph))*3*k;rot=Math.sin(ph)*0.055;leg=Math.sin(ph)*4.5*k}
+    else{dy=-Math.abs(Math.sin(ph))*2.2*k;rot=0.05;leg=Math.sin(ph)*3.2*k}}
+  else if(!wheel)sy=1+Math.sin(G.t*2.4+u.id*1.7)*0.016;
+  if(u.state==='attack'&&u.work&&D.atk>0){const R=rateOf(u),s=Math.max(0,Math.min(1,(u.cd-(R-0.32))/0.32));
+    if(D.range>1.6){dx-=s*2.5*k;rot-=s*0.06}                         // a shot kicks back
+    else{const a=Math.sin(s*Math.PI);dx+=a*4.5*k;rot+=a*(wheel?0.05:0.16)} // a blow lunges forward
+    if(u.cd<0.22&&D.range<=1.6)rot-=(0.22-u.cd)/0.22*0.07}            // wind-up
+  ctx.save();ctx.translate(p0.x+f*dx,p0.y+2+dy);ctx.scale(f,1);ctx.rotate(rot);if(sy!==1)ctx.scale(1,sy);
+  if(!leg){ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();return}
+  const T0=mount?0.58:0.6,N=5,ov=Math.ceil(iw*0.03);
+  ctx.drawImage(im,0,0,iw,ih*T0,-w/2,-h,w,h*T0+0.6);
+  for(let i=0;i<N;i++){const t0=T0+(1-T0)*i/N,t1=T0+(1-T0)*(i+1)/N,d=leg*((t0+t1)/2-T0)/(1-T0),sy0=ih*t0,sh=ih*(t1-t0),y0=-h+h*t0,hh=h*(t1-t0)+0.6;
+    ctx.drawImage(im,0,sy0,iw/2+ov,sh,-w/2+d,y0,w/2+ov*w/iw,hh);           // back leg(s)
+    ctx.drawImage(im,iw/2-ov,sy0,iw/2+ov,sh,-ov*w/iw-d,y0,w/2+ov*w/iw,hh)} // front leg(s)
+  ctx.restore();
+}
+// a painted unit falling over when it dies (drawn on the ground layer instead of the plain corpse mark)
+function drawArtCorpse(f){
+  const im=tintArt(f.art,f.o);if(!im)return false;const p=isoW(f.x,f.y),a=4-f.t,h=f.h,w=h*im.width/im.height,q=Math.min(1,a/0.45);
+  ctx.globalAlpha=a<0.6?1:Math.min(1,f.t/2)*0.85;ctx.save();ctx.translate(p.x,p.y+2);ctx.scale(f.f,1);ctx.rotate(-q*q*Math.PI/2*0.92);
+  ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();ctx.globalAlpha=1;return true;
 }
 function drawUnit(u){
   if(UD[u.type]&&UD[u.type].ship)return drawShip(u);
@@ -189,10 +221,10 @@ function drawUnit(u){
     const hid=u.eff&&u.eff.hideT>G.t;if(hid)ctx.globalAlpha=0.45;
     const V=VARIANT[u.type],D0=UD[u.type];
     if(D0&&D0.hero){const p0=isoW(u.x,u.y),k=RAD[D0.cls]/6;ctx.strokeStyle='#f2c94c';ctx.lineWidth=2;ell(p0.x,p0.y+0.5,10*k,5*k);ctx.stroke();
-      const im=tintArt('art/mapheroes/'+D0.img,u.owner);
-      if(im){drawArtUnit(u,im,D0.cls==='cav'?66:54);ctx.globalAlpha=1;return}
+      const A=artOf(u),im=A&&tintArt(A.k,u.owner);
+      if(im){drawArtUnit(u,im,A.h,A.flip);ctx.globalAlpha=1;return}
       drawUnit(Object.assign(Object.create(u),{type:D0.base,rtype:u.type,px:true,hero:true},VARIANT_HERO[u.type]||{}));heroBanner(u);ctx.globalAlpha=1;return}
-    if(RULES==='civ'&&UNIT_ART.has(u.type)){const im=tintArt('art/units/'+u.type,u.owner);if(im){drawArtUnit(u,im,D0.cls==='cav'||D0.cls==='siege'||D0.cls==='trade'?46:40,UNIT_FLIP.has(u.type));ctx.globalAlpha=1;return}}
+    if(RULES==='civ'&&UNIT_ART.has(u.type)){const A=artOf(u),im=tintArt(A.k,u.owner);if(im){drawArtUnit(u,im,A.h,A.flip);ctx.globalAlpha=1;return}}
     if(V){const big=V[1].big,p0=big&&isoW(u.x,u.y);if(big){ctx.save();ctx.translate(p0.x,p0.y);ctx.scale(big,big);ctx.translate(-p0.x,-p0.y)}
       drawUnit(Object.assign(Object.create(u),{type:V[0],rtype:u.type,px:true},V[1]));if(big){ctx.restore();heroBanner(u)}ctx.globalAlpha=1;return}
     if(u.type==='cannon'||u.type==='fieldgun'||u.type==='gatling'){drawCannon(u);ctx.globalAlpha=1;return}
@@ -488,7 +520,7 @@ function render(){
     if(d.type==='stump'){ctx.fillStyle='#5a3b20';ell(p.x,p.y-1.5,4,2.2);ctx.fill();ctx.fillStyle='#c9a46c';ell(p.x,p.y-2.5,3.4,1.7);ctx.fill()}
     else{ctx.globalAlpha=Math.min(1,d.t/5);ctx.fillStyle='#5f5446';for(let i=0;i<9;i++){ell(p.x+Math.cos(i*2.3)*d.r*0.6,p.y+Math.sin(i*2.3)*d.r*0.3,4+i%3,2+i%2);ctx.fill()}ctx.globalAlpha=1}}
   for(const b of G.blds)if(b.type==='farm'&&knownTo0(b)){const p=isoT(b.tx+1.5,b.ty+1.5);if(inView(p.x,p.y,120))drawBld(b)}
-  for(const f of G.fx)if(f.corpse){const p=isoW(f.x,f.y);if(!inView(p.x,p.y,30))continue;ctx.globalAlpha=Math.min(1,f.t/2)*0.75;ctx.fillStyle=f.c;ell(p.x,p.y-1.5,6,2.6);ctx.fill();ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(p.x+6,p.y-2.5,2.4,0,7);ctx.fill();ctx.globalAlpha=1}
+  for(const f of G.fx)if(f.corpse){const p=isoW(f.x,f.y);if(!inView(p.x,p.y,70))continue;if(f.art&&drawArtCorpse(f))continue;ctx.globalAlpha=Math.min(1,f.t/2)*0.75;ctx.fillStyle=f.c;ell(p.x,p.y-1.5,6,2.6);ctx.fill();ctx.fillStyle=SKIN;ctx.beginPath();ctx.arc(p.x+6,p.y-2.5,2.4,0,7);ctx.fill();ctx.globalAlpha=1}
   // selection markers under objects
   const selSet=new Set(sel);
   for(const s of selSet){

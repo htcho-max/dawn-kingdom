@@ -110,7 +110,7 @@ function kill(o,src){
   if(o.kind==='unit'&&o.garrison&&o.garrison.length){for(const p of o.garrison.splice(0)){p.gar=null;p.x=o.x;p.y=o.y;kill(p,src)}}
   if(o.kind==='bld'&&o.type!=='farm'&&knownTo0(o))play('collapse',c.x,c.y);else if(o.kind==='unit'&&(o.owner===0||visibleTo0(o)))play('death',c.x,c.y);
   if(o.kind==='bld'){occupy(o,false);if(o.type!=='farm')G.decals.push({x:c.x,y:c.y,type:'rubble',r:o.w*14,t:45});for(let i=0;i<18;i++)G.fx.push({x:c.x+(Math.random()-.5)*o.w*T,y:c.y+(Math.random()-.5)*o.h*T,z:10+Math.random()*30,vz:20+Math.random()*40,g:120,vx:(Math.random()-.5)*20,vy:(Math.random()-.5)*20,t:1.4,c:Math.random()<.5?'#6b5a46':'#8a7a62'});for(let i=0;i<8;i++)G.fx.push({x:c.x+(Math.random()-.5)*o.w*T,y:c.y+(Math.random()-.5)*o.h*T,z:10,vz:12+Math.random()*10,t:2.5,l:2.5,smoke:true})}
-  else G.fx.push({x:c.x,y:c.y,corpse:true,t:4,c:OWN[o.owner].c});
+  else{const A=!UD[o.type].ship&&artOf(o);G.fx.push(Object.assign({x:c.x,y:c.y,corpse:true,t:4,c:OWN[o.owner].c},A?{art:A.k,h:A.h,o:o.owner,f:((Math.cos(o.face)-Math.sin(o.face))>=0?1:-1)*(A.flip?-1:1)}:{}))}
 }
 function hit(u,o){
   const D=UD[u.type],c=center(o);u.face=Math.atan2(c.y-u.y,c.x-u.x);
