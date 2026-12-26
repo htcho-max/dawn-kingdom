@@ -135,7 +135,7 @@ function drawFarm(b,a){
   for(const [u,v] of [[0.05,0.05],[2.95,0.05],[2.95,2.95],[0.05,2.95]]){const p=P(u,v);ctx.fillStyle=OWN[b.owner].c;ctx.fillRect(p[0]-1,p[1]-6,2,6)}
 }
 function drawRes(r){
-  if(r.sub==='tree'){const set=G.mtype==='desert'?PALMS:TREES,p=isoT(r.tx+.5,r.ty+.5),s=set[Math.floor(r.v*set.length)];ctx.drawImage(s.c,p.x-s.ax,p.y-s.ay,s.w,s.h);return}
+  if(r.sub==='tree'){const set=G.mtype==='desert'?PALMS:TREES,p=isoT(r.tx+.5,r.ty+.5),s=set[Math.min(set.length-1,Math.floor(r.v*set.length))];ctx.drawImage(s.c,p.x-s.ax,p.y-s.ay,s.w,s.h);return}
   const a=isoT(r.tx,r.ty);
   if(r.sub==='fish'){const c=isoT(r.tx+.5,r.ty+.5),tm=performance.now()/1000,n=Math.max(2,Math.ceil(6*r.amount/r.max));
     ctx.strokeStyle='rgba(230,250,255,.35)';ctx.lineWidth=1;ell(c.x,c.y,14+Math.sin(tm*2+r.v*9)*2,7);ctx.stroke();

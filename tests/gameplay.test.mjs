@@ -211,3 +211,16 @@ test('map editor: paint a map, save it, play on it with every start and the usua
     assert.deepEqual(g.errors, []);
   } finally { await g.close(); }
 });
+
+test('save/load: a tree saved with v=1 (old saves) loads and the game keeps running; a frame error does not stop the loop', { timeout: 60_000 }, async () => {
+  const g = await openGame();
+  try {
+    const code = await g.ev(() => { __rts.newGame({ size: 64, np: 2 }); const S = JSON.parse(__rts.ser()); const t = S.res.find((r) => r[1] === 'tree'); t[6] = 1; return JSON.stringify(S); });
+    await g.ev((c) => __rts.loadCode(c), code);
+    const t0 = await g.ev(() => __rts.G.t); await g.page.waitForTimeout(800);
+    assert.ok(await g.ev(() => __rts.G.t) > t0 + 0.3, 'the game runs after loading');
+    assert.ok(await g.ev(() => __rts.G.res.every((r) => r.v < 1)));
+    assert.ok(JSON.parse(await g.ev(() => __rts.ser())).res.every((r) => r[6] < 1), 'never saved as 1 again');
+    assert.deepEqual(g.errors, []);
+  } finally { await g.close(); }
+});

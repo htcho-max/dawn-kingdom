@@ -1,7 +1,13 @@
 'use strict';
 // ---------- loop ----------
 let last=performance.now(),miniT=0;
+// one bad frame must never stop the game: the next frame is always asked for, and an error is reported once (thrown later, outside the loop)
+const frameErr=new Set();
 function frame(now){
+  requestAnimationFrame(frame);
+  try{frameBody(now)}catch(e){const k=String(e&&e.message);if(!frameErr.has(k)){frameErr.add(k);setTimeout(()=>{throw e})}}
+}
+function frameBody(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(G&&started&&!paused&&!G.over){
     const sp=700*dt/Z;
@@ -18,7 +24,6 @@ function frame(now){
   if(!G||!started||G.over||paused)musicTick(dt);
   render();
   miniT-=dt;if(miniT<=0){miniT=0.25;renderMini()}
-  requestAnimationFrame(frame);
 }
 window.addEventListener('resize',resize);
 resSprites();applyTouch();resize();sfxApply();speedLabel();showStart();requestAnimationFrame(frame);
