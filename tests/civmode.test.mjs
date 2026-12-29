@@ -110,14 +110,14 @@ test('civ AI ages up, calls heroes and fights for 18 minutes; save/load keeps th
   } finally { await g.close(); }
 });
 
-test('the 문명의 시대 tab appears only after ?beta and starts a civ game', async () => {
+test('the 문명의 시대 tab is always there and starts a civ game', async () => {
   const browser = await chromium.launch();
   try {
     const ctx = await browser.newContext(); await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(pageUrl()); await page.waitForFunction(() => window.__rts);
-    assert.equal(await page.locator('[data-tab="civ"]').count(), 0, 'hidden without beta');
-    await page.goto(pageUrl() + '?beta'); await page.waitForFunction(() => window.__rts);
+    assert.equal(await page.locator('[data-tab="civ"]').count(), 1, 'a regular tab, no ?beta needed');
+    assert.doesNotMatch(await page.textContent('[data-tab="civ"]'), /베타/);
     await page.click('[data-tab="civ"]');
     await page.click('.civcard:nth-child(2)');
     await page.click('#cv-go');

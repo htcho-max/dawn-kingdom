@@ -34,12 +34,12 @@ function installHTML(){
 }
 function refreshInstall(){const el=document.getElementById('install-slot');if(!el)return;el.innerHTML=installHTML();
   const b=document.getElementById('inst');if(b)b.onclick=async()=>{const ev=installEvt;if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}installEvt=null;refreshInstall()}}
-// 문명의 시대 is in beta: shown after the page is opened once with ?beta in the address
-const BETA=(()=>{try{if(/[?&]beta\b/.test(location.search))localStorage.setItem('dawn.beta','1');return localStorage.getItem('dawn.beta')==='1'}catch(e){return/[?&]beta\b/.test(location.search)}})();
+// 문명의 시대 used to sit behind ?beta; since 0.30.0 it is a regular tab (the flag stays so the code paths read the same)
+const BETA=true;
 function civTabHTML(){
   const R=RULESETS.civ,pref=(()=>{try{return JSON.parse(localStorage.getItem('dawn.civsetup')||'{}')}catch(e){return{}}})();
   const mine=R.CIV[pref.civ]?pref.civ:Object.keys(R.CIV)[0];
-  return`<div class="civbanner"><img src="art/scenes/title.webp" alt=""><div><b>문명의 시대</b><span>베타 · 7개 문명, 영웅 14명, 고대부터 근대까지, 외교</span></div></div>
+  return`<div class="civbanner"><img src="art/scenes/title.webp" alt=""><div><b>문명의 시대</b><span>7개 문명, 영웅 14명, 고대부터 근대까지, 외교</span></div></div>
   <div class="row"><button class="ghost" id="cv-editor">지도 만들기</button><button class="ghost" id="cv-codex">역사 도감 <small>${(()=>{const s=codexLoad(),e=codexEntries();return e.filter(x=>s[x.key]).length+' / '+e.length})()}</small></button></div>
   ${civCampHTML()}
   <h2>문명 대전</h2>
@@ -81,7 +81,7 @@ function showStart(tab){
   overlay.innerHTML=`<div class="card">
   <h1>새벽의 왕국</h1>
   <div id="install-slot"></div>
-  <div class="tabs modes" role="tablist" aria-label="게임 방식"><button role="tab" data-tab="free" aria-selected="${tab==='free'}">자유 대전</button><button role="tab" data-tab="camp" aria-selected="${tab==='camp'}">캠페인</button>${BETA?`<button role="tab" data-tab="civ" aria-selected="${tab==='civ'}">문명의 시대 <small>베타</small></button>`:''}</div><div class="row achrow"><button class="ghost sm" id="st-ach">🏅 업적 ${ACH.filter(x=>achLoad()[x[0]]).length}/${ACH.length}</button></div>
+  <div class="tabs modes" role="tablist" aria-label="게임 방식"><button role="tab" data-tab="free" aria-selected="${tab==='free'}">자유 대전</button><button role="tab" data-tab="camp" aria-selected="${tab==='camp'}">캠페인</button>${BETA?`<button role="tab" data-tab="civ" aria-selected="${tab==='civ'}">문명의 시대</button>`:''}</div><div class="row achrow"><button class="ghost sm" id="st-ach">🏅 업적 ${ACH.filter(x=>achLoad()[x[0]]).length}/${ACH.length}</button></div>
   ${BETA?`<section id="tab-civ" ${tab==='civ'?'':'hidden'}>${civTabHTML()}</section>`:''}
   <section id="tab-camp" ${tab==='camp'?'':'hidden'}><p class="lede">짧은 임무 여섯 개로 이루어진 이야기입니다. 임무마다 목표와 조건이 다르고, 마치면 다음 임무가 열립니다.</p>${campaignHTML()}</section>
   <section id="tab-free" ${tab==='free'?'':'hidden'}>
